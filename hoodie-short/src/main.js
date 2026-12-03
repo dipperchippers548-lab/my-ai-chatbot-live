@@ -469,7 +469,7 @@ const COUNT = { n: 365 };   // in-world day counter on the HOODIE WATCH sign
 // 0 "You've worn the same fucking hoodie for 365 days straight." - push in on him: crusty hoodie, flies, stink; the sign rolls to 365
 shot(0, 4.82, () => { const S = bedroom(), h = hero(), fl = flies(S.sc, 9), pf = puffs(S.sc, 16); S.sc.add(h); h.position.set(.15, 0, -.7); S.sign.visible = true; const T0 = L(2.15, 0), T1 = L(3.57, 0);
   return t => { const n = Math.round(lerp(300, 365, ss(T0, T1, t))); if (S.sign.userData.n !== n) { S.sign.userData.draw(n); S.sign.userData.n = n; } const st = t > T1 ? pop(t - T1) : 1; S.sign.scale.setScalar(t > T1 ? .8 + .2 * st : 1);
-    tf(h, 'tired'); pose(h, { armL: [0, 0, .2], armR: [0, 0, -.2], headTilt: .1 }); const c = HP(h); fliesUpd(fl, V(c.x, c.y - .4, c.z), t, .55, .7); puffsUpd(pf, V(h.position.x, .9, h.position.z + .1), t, 1.4, .3, .35);
+    h.setFace('tired'); pose(h, { armL: [0, 0, .2], armR: [0, 0, -.2], headTilt: .1 }); const c = HP(h); fliesUpd(fl, V(c.x, c.y - .4, c.z), t, .55, .7); puffsUpd(pf, V(h.position.x, .9, h.position.z + .1), t, 1.4, .3, .35);
     const k = ss(0, 4.8, t); camAt(lerp(.6, .3, k), lerp(1.7, 1.6, k), lerp(3.6, 2.2, k), .1, lerp(1.45, 1.4, k), -.8, 44, t); }; });
 // 1 "It's so crusty it stands up by itself." - he pulls it off, it stays standing on the rug; BOING
 shot(4.82, 7.85, () => { const S = bedroom(), h = crusty(person(SHIRT)), hd = hoodieOnly(), fl = flies(S.sc, 6), pf = puffs(S.sc, 12); S.sc.add(h, hd); h.userData.torso.children.filter(m => m.geometry && m.geometry.type === 'SphereGeometry').forEach(m => m.visible = false); h.position.set(-.55, 0, -.5); h.rotation.y = .5; hd.position.set(.5, -.6, -.6); hd.rotation.y = -.25;
@@ -496,7 +496,7 @@ shot(11.41, 15.91, () => { const S = laundry(), m = adult(person(MOMH)), hd = ho
     camAt(.7, 1.5, 1.9, -.75, 1.0, -1.7, 50, t, t > TP ? .03 : .01); }; });
 // 4 "So you, being a funkin' genius," - close-up: smug, taps his temple, a lightbulb pops on
 shot(15.91, 18.93, () => { const S = bedroom(), h = hero(), lb = bulb(), fl = flies(S.sc, 5); S.sc.add(h, lb); h.position.set(0, 0, -.5); const TT = L(17.1, 15.91);
-  return t => { tf(h, t < TT ? 'calm' : 'smug'); pose(h, { armR: t > TT - .2 ? [-2.5, 0, -.35] : [0, 0, -.12], elbowR: t > TT - .2 ? -1.9 + Math.sin(t * 18) * .1 * (t < TT + .6) : -.22 }); const c = HP(h); lb.visible = t > TT; lb.position.set(c.x, c.y + .62, c.z); lb.scale.setScalar(t > TT ? pop(t - TT) : 0); fliesUpd(fl, V(c.x, c.y - .5, c.z), t, .5, .4);
+  return t => { h.setFace(t < TT ? 'calm' : 'smug'); pose(h, { armR: t > TT - .2 ? [-2.5, 0, -.35] : [0, 0, -.12], elbowR: t > TT - .2 ? -1.9 + Math.sin(t * 18) * .1 * (t < TT + .6) : -.22 }); const c = HP(h); lb.visible = t > TT; lb.position.set(c.x, c.y + .62, c.z); lb.scale.setScalar(t > TT ? pop(t - TT) : 0); fliesUpd(fl, V(c.x, c.y - .5, c.z), t, .5, .4);
     const k = ss(0, 3, t); camAt(lerp(.35, .2, k), 1.6, lerp(2.2, 1.8, k), 0, 1.5, -.5, 42, t); }; });
 // 5 "spray it with fifty cans of body spray." - a pyramid of cans, both hands blasting
 shot(18.93, 21.96, () => { const S = bedroom(), h = crusty(person(SHIRT)), hd = hoodieOnly(), cans = [sprayCan(0x16121a, 0xe8423a), sprayCan(0x16121a, 0x3a8ad8)], ms = [mist(S.sc, 24), mist(S.sc, 24, 0xd8f0ff)]; S.sc.add(h, hd, ...cans); h.userData.torso.children.filter(m => m.geometry && m.geometry.type === 'SphereGeometry').forEach(m => m.visible = false);
@@ -515,14 +515,14 @@ shot(21.96, 25.71, () => { const S = bedroom(), h = hero(), pf = puffs(S.sc, 30,
     const sh = t > TF ? .05 * Math.exp(-(t - TF) * 2) : 0; camAt(.25 + noise1(t * 40) * sh, 1.5 + noise1(t * 37) * sh, 2.4, 0, 1.2, -.4, 46, t); }; });
 // 7 "A girl walks by and passes the fuck out." - she walks into the cloud... and drops flat
 shot(25.71, 28.82, () => { const S = street(), h = hero(), g = npc('co1'), pf = puffs(S.sc, 18, 0xff8ad0, .4), fl = flies(S.sc, 6); S.sc.add(h, g); h.position.set(.55, 0, -.7); h.rotation.y = .2; const TO = L(27.58, 25.71), TW = L(26.14, 25.71);
-  return t => { tf(h, 'calm'); pose(h, {}); puffsUpd(pf, V(.55, .8, -.7), t, 1.4, .6, .4); fliesUpd(fl, V(.55, 1.0, -.6), t, .5, .5);
+  return t => { h.setFace('calm'); pose(h, {}); puffsUpd(pf, V(.55, .8, -.7), t, 1.4, .6, .4); fliesUpd(fl, V(.55, 1.0, -.6), t, .5, .5);
     const k = clamp(t / (TO - .25)); if (t < TO) { g.position.set(lerp(-1.8, -.2, k), 0, .3); g.rotation.set(0, Math.PI / 2, 0); g.setFace(t < TW + .4 ? 'calm' : 'cringe'); pose(g, { walk: k < 1 ? t * 6 : 0 }); }
     else { const q = ss(0, .35, t - TO); g.rotation.order = 'YXZ'; g.rotation.set(-q * Math.PI / 2, lerp(Math.PI / 2, .25, ss(0, .12, t - TO)), 0); g.position.set(-.2, q * .2, .3 - q * .2); g.setFace('ko'); pose(g, { armL: [-2.8, 0, .4], armR: [-2.8, 0, -.4], snap: true }); }
     const pn = ss(TO, TO + .5, t); camAt(lerp(.7, .3, pn), lerp(1.5, 2.2, pn), lerp(4.1, 3.4, pn), lerp(-.1, -.15, pn), lerp(.85, .4, pn), lerp(-.1, -.3, pn), 54, t, t > TO ? .025 : .01); }; });
 // 8 "A perfume company buys the smell for ten million dollars." - the boss slides over a briefcase of cash; EAU DE HOODIE on the desk
 shot(28.82, 33.04, () => { const S = office(), b = dressBoss(person(BOSS)), h = hero(), bc = briefcase(), pf = perfume(); S.sc.add(b, h, bc, pf); bossSit(S, b); S.plate.userData.draw(1); h.position.set(.05, 0, .35); h.rotation.y = Math.PI; pf.position.set(-.35, .78, -.55); pf.scale.setScalar(1.3);
   const TB = L(29.89, 28.82), TO = L(31.03, 28.82);
-  return t => { b.setFace(t < TB ? 'smug' : 'happy'); pose(b, { armR: t > TB ? [-1.2, 0, -.1] : [0, 0, -.12], armL: t > TB ? [-1.2, 0, .1] : [0, 0, .12] }); sitP(b); tf(h, t < TO ? 'calm' : 'happy'); pose(h, {});
+  return t => { b.setFace(t < TB ? 'smug' : 'happy'); pose(b, { armR: t > TB ? [-1.2, 0, -.1] : [0, 0, -.12], armL: t > TB ? [-1.2, 0, .1] : [0, 0, .12] }); sitP(b); h.setFace(t < TO ? 'calm' : 'happy'); pose(h, {});
     const k = ss(TB, TB + .6, t); bc.position.set(0, .78, lerp(-1.0, -.55, k)); bc.userData.lid.rotation.x = -ss(TO - .3, TO + .2, t) * 1.7; pf.rotation.y = t * .6;
     const z = ss(0, 4, t); camAt(lerp(2.2, 1.9, z), lerp(1.75, 1.65, z), lerp(1.3, 1.0, z), -.1, 1.0, -.8, 46, t); }; });
 // 9 "You're rich by dinner." - crown on, gold plate, cash stacks, sparkles
@@ -572,7 +572,7 @@ shot(53.19, 55.03, () => { const S = laundry(), m = adult(person(MOMH)), hd = ho
     camAt(.25, 1.62, .95, -.25, 1.55, -.8, 42, t); }; });
 // 17 "FUCKING GENIUS!" - fresh hoodie, thumbs up, confetti
 shot(55.03, 999, () => { const S = bedroom(), h = person(FRESH), sp = sparkles(S.sc, 10), conf = [...Array(60)].map((_, i) => { const c = new THREE.Mesh(new THREE.PlaneGeometry(.05, .08), new THREE.MeshBasicMaterial({ color: [0xffd23a, 0xe8423a, 0x3a8ad8, 0x3ab86a, 0xff8ad0][i % 5], side: THREE.DoubleSide })); S.sc.add(c); return c; }); S.sc.add(h); h.position.set(0, 0, -.45); S.sign.visible = true; S.sign.userData.draw(0);
-  return t => { tf(h, 'happy'); pose(h, { armR: [-2.2, 0, -.5], elbowR: -1.2, armL: [0, 0, .6] }); sparkUpd(sp, HP(h), t, .5); conf.forEach((c, i) => { const q = t * (.8 + hash(i) * .4) + hash(i + 1) * .3; c.position.set((hash(i + 2) - .5) * 2.6 + Math.sin(q * 4 + i) * .1, 2.6 - q * 1.6, -.4 + (hash(i + 3) - .5) * 1.6); c.rotation.set(q * 5 + i, q * 3, i); });
+  return t => { h.setFace('happy'); pose(h, { armR: [-2.2, 0, -.5], elbowR: -1.2, armL: [0, 0, .6] }); sparkUpd(sp, HP(h), t, .5); conf.forEach((c, i) => { const q = t * (.8 + hash(i) * .4) + hash(i + 1) * .3; c.position.set((hash(i + 2) - .5) * 2.6 + Math.sin(q * 4 + i) * .1, 2.6 - q * 1.6, -.4 + (hash(i + 3) - .5) * 1.6); c.rotation.set(q * 5 + i, q * 3, i); });
     const k = ss(0, 1.2, t); camAt(.2, 1.55, lerp(2.0, 1.55, k), 0, 1.45, -.45, 42, t); }; });
 
 // ===================== RENDER =====================
