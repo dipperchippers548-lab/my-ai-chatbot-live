@@ -509,7 +509,7 @@ shot(18.93, 21.96, () => { const S = bedroom(), h = crusty(person(SHIRT)), hd = 
 // 6 "NOW IT SMELLS LIKE A FUCKING CANDLE STORE ON FIRE!" - pink smell cloud, candles at his feet, a wall of flame erupts behind
 shot(21.96, 25.71, () => { const S = bedroom(), h = hero(), pf = puffs(S.sc, 30, 0xff8ad0, .5), cs = [...Array(8)].map((_, i) => { const c = candle([0xf4a8c8, 0xc8a8f4, 0xfff2b0, 0xa8e8c8][i % 4]); S.sc.add(c); return c; }), fw = [...Array(22)].map(() => { const f = flame(2.6); S.sc.add(f); return f; }); S.sc.add(h); h.position.set(0, 0, -.4);
   cs.forEach((c, i) => { const a = -1.2 + i / 7 * 2.4; c.position.set(Math.sin(a) * .9, 0, -.4 + Math.cos(a) * .7); }); const TF = L(24.4, 21.96);
-  return t => { h.setFace('scream'); pose(h, { armL: [-.5, 0, 1.3], armR: [-.5, 0, -1.3], elbowL: -.6, elbowR: -.6, snap: true }); puffsUpd(pf, V(0, .6, -.3), t, 2.0, .9, .5, .45);
+  return t => { h.setFace('scream'); pose(h, { armL: [-.5, 0, 1.3], armR: [-.5, 0, -1.3], elbowL: -.6, elbowR: -.6, snap: true }); puffsUpd(pf, V(0, .3, -.6), t, 1.2, 1.2, .45, .45);
     cs.forEach((c, i) => { const f = c.userData.f; f.scale.set(1, 1 + Math.sin(t * 20 + i) * .2, 1); });
     fw.forEach((f, i) => { const q = clamp((t - TF) * 3), x = -2.6 + i / 21 * 5.2; f.visible = q > 0; f.position.set(x, 0, -1.6 - hash(i) * .5); f.scale.set(q * (1 + hash(i) * .5), q * (1 + hash(i + 1) * 1.3 + Math.sin(t * 18 + i) * .25), q); });
     const sh = t > TF ? .05 * Math.exp(-(t - TF) * 2) : 0; camAt(.25 + noise1(t * 40) * sh, 1.5 + noise1(t * 37) * sh, 2.4, 0, 1.2, -.4, 46, t); }; });
@@ -526,12 +526,12 @@ shot(28.82, 33.04, () => { const S = office(), b = dressBoss(person(BOSS)), h = 
     const k = ss(TB, TB + .6, t); bc.position.set(0, .78, lerp(-1.0, -.55, k)); bc.userData.lid.rotation.x = -ss(TO - .3, TO + .2, t) * 1.7; pf.rotation.y = t * .6;
     const z = ss(0, 4, t); camAt(lerp(2.2, 1.9, z), lerp(1.75, 1.65, z), lerp(1.3, 1.0, z), -.1, 1.0, -.8, 46, t); }; });
 // 9 "You're rich by dinner." - crown on, gold plate, cash stacks, sparkles
-shot(33.04, 35.02, () => { const S = dining(), h = hero(), cr = crown(), sp = sparkles(S.sc, 12); S.sc.add(h); h.position.set(0, SEAT + .02, .5); h.rotation.y = Math.PI; h.rotation.y = 0; h.position.z = .45; h.userData.head.add(cr); cr.position.set(0, .66, -.02);
+shot(33.04, 35.02, () => { const S = dining(), h = hero(), cr = crown(), sp = sparkles(S.sc, 12); S.sc.add(h); h.position.set(0, SEAT + .02, .5); h.rotation.y = Math.PI; h.rotation.y = 0; h.position.z = .45; h.userData.head.add(cr); cr.position.set(0, .58, -.02);
   h.rotation.y = 0; h.position.set(0, .08, .1);
   return t => { h.setFace('smug'); pose(h, { armL: [-1.2, 0, .3], armR: [-1.2, 0, -.3], elbowL: -.8, elbowR: -.8 }); sitP(h); h.position.set(0, .1, -.15); h.rotation.y = 0; sparkUpd(sp, HP(h), t, .6);
     camAt(.35, 1.55, 2.2 - t * .1, 0, 1.3, -.3, 44, t); }; });
 // 10 "Wait. FUCK." - smash zoom into his face: smug -> pure panic
-shot(35.02, 36.72, () => { const S = dining(), h = hero(), cr = crown(); S.sc.add(h); h.userData.head.add(cr); cr.position.set(0, .66, -.02); const TF = L(36.0, 35.02);
+shot(35.02, 36.72, () => { const S = dining(), h = hero(), cr = crown(); S.sc.add(h); h.userData.head.add(cr); cr.position.set(0, .58, -.02); const TF = L(36.0, 35.02);
   return t => { h.setFace(t < TF ? 'calm' : 'scream'); pose(h, { armL: [-1.2, 0, .3], armR: [-1.2, 0, -.3], elbowL: -.8, elbowR: -.8, snap: true }); sitP(h); h.position.set(0, .1, -.15); h.rotation.y = 0; const c = HP(h);
     const z = t < TF ? ss(0, .25, t) * .3 : .3 + ss(TF, TF + .12, t) * .55; camAt(c.x, c.y + .02, c.z + lerp(1.6, .55, z), c.x, c.y - .03, c.z, 40, t, t > TF ? .03 : .008); }; });
 // 11 "They sell it to every single fucking guy in America." - a whole street of guys spraying themselves, green fog rolls in
