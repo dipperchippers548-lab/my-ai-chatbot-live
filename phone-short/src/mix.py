@@ -1,4 +1,4 @@
-"""Sound for "You Haven't Washed Your Hoodie in a Year" -> build/mix.wav.
+"""Sound for the phone-on-1% short -> build/mix.wav.
 Times are final (edited) seconds; F(t) maps a voiceover-clock time, exactly like main.js."""
 import numpy as np, wave, json
 from scipy.signal import butter, lfilter
@@ -102,26 +102,38 @@ def R(name, start=0.0, dur=None, fin=.005, fout=.08):
     h = 2205; loud = max(np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, max(1, len(x) - h), h // 2))
     x = x / (loud + 1e-9) * .25; x = x / max(1, np.abs(x).max())        # same loudness for every sample
     fi, fo = int(fin * SR), int(fout * SR); x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo); return x
-put(sfx, R('swish'), F(0.0) - .1, .7)                                                                 # open
-put(sfx, R('counter', 0, 1.6), F(2.15), .8); put(sfx, R('stamp'), F(3.57), 1.0)                     # 365 ... days
-put(sfx, R('cloth'), F(5.33) - .1, .8); put(sfx, R('boing'), F(6.4), .7)                             # crusty, stands up by itself
-put(sfx, R('fly', 0, 2.6, fout=.4), F(7.85), .7); put(sfx, R('kaching'), F(10.15), .8)               # flies... pay rent
-put(sfx, R('washer', .3, 1.5, fout=.3), F(13.2), .8); put(sfx, R('vomit'), F(14.71) - .2, 1.0)       # washing machine throws the fuck up
-put(sfx, R('ding'), F(17.1), .7)                                                                      # funkin' genius
-for k, tw in enumerate((19.47, 19.9, 20.4, 20.9)): put(sfx, R('spray'), F(tw), .75)                  # fifty cans of body spray
-put(sfx, R('boom'), F(21.96), .8); put(sfx, R('fire'), F(23.5), 1.0)                                  # NOW IT SMELLS ... ON FIRE
-put(sfx, R('bodyfall', 3.2, 1.0), F(27.58), 1.0)                                                      # passes the fuck out
-put(sfx, R('kaching'), F(29.89), .8); put(sfx, R('coins'), F(31.39), .8)                             # perfume company, ten million
-put(sfx, R('sparkle', 0, 2.0, fout=.5), F(33.77), .8)                                                # rich by dinner
-put(sfx, R('scratch'), F(35.02) - .09, 1.0); put(sfx, R('sting', 0, 3.0, fout=.6), F(36.0) - .14, .75)   # Wait. FUCK.
-put(sfx, R('swish'), F(38.36) - .33, .7); put(sfx, R('horn', 0, 2.4, fout=.5), F(39.32), .6)        # every guy in America
-put(sfx, R('wings', .8, 2.6, fout=.5), F(41.14), .8); put(sfx, R('crickets', 2.5, 2.2, fin=.1, fout=.5), F(42.6), .7)   # birds fly south. In June.
-put(sfx, R('spray'), F(44.27), .9); put(sfx, R('slidewhistle'), F(46.11), .7)                       # army sprays, enemy surrenders
-put(sfx, R('clock', 0, 1.2, fout=.2), F(46.87), .8)                                                   # four seconds
-put(sfx, R('washer', .3, 1.4, fout=.3), F(49.3), .6); put(sfx, R('bubbles', 27.0, 1.6, fin=.1, fout=.4), F(49.75), .7)   # finally wash it
-put(sfx, R('sparkle', 0, 2.2, fout=.6), F(51.8), .9)                                                 # so fucking soft
-put(sfx, R('cry', 0, 2.0, fout=.4), F(53.93) - .1, .8)                                               # mom cries
-put(sfx, R('boom'), F(55.03), .9); put(sfx, R('ding'), F(55.78), .8)                                  # FUCKING GENIUS
+# synth extras (only 9 real samples downloaded for this one)
+def thunder(): d = 3.0; x = tt(d); c = norm(hp(noise(d), 1500)) * np.exp(-x * 9); return norm(lp(noise(d), 260) * (1 + .7 * np.sin(2 * np.pi * 3 * x))) * np.exp(-x * 1.4) + c * .8
+def riser(d=1.6): x = tt(d); return (sweep(150, 2400, d) * .4 + norm(bp(noise(d), 800, 6000)) * .5) * (x / d) ** 2 * env(d, .05, .03)
+def rocket(d=3.2): x = tt(d); return norm(lp(noise(d), 500) * (1 + .3 * np.sin(2 * np.pi * 17 * x))) * env(d, .25, 1.2) + norm(bp(noise(d), 1500, 5000)) * env(d, .05, 1.0) * .4 * (1 - x / d)
+def ringtone(): o = []; [o.append(marimba(m, .14)) for m in (83, 88, 91, 88, 83, 88, 91, 95)]; return np.concatenate(o)
+def wind(d=2.5): x = tt(d); return norm(bp(noise(d), 300, 1400) * (.6 + .4 * np.sin(2 * np.pi * .7 * x))) * env(d, .5, .8)
+def cpr(n=4, gap=.33): o = np.zeros(int(SR * (n * gap + .3))); [put_(o, thud(), k * gap) for k in range(n)]; return o
+def poweroff(): return sweep(900, 80, .5) * env(.5, .005, .3)
+put(sfx, R('heart', 0, 1.6, fout=.2), F(0.0), .8); put(sfx, cpr(5, .33), F(.1), .8)                  # DON'T YOU FUCKING DIE ON ME (CPR)
+put(sfx, R('heart', 0, .4), F(3.6), .8)                                                                # ...beep
+put(sfx, R('lowbat'), F(5.23), .8)                                                                     # one percent
+put(sfx, R('trombone', 0, 2.2, fout=.5), F(6.32), .45)                                                 # three days
+put(sfx, R('steps', 0, 2.2, fout=.3), F(9.27), .8)                                                     # ten whole steps
+put(sfx, ding(), F(12.09), .5)                                                                         # funkin' genius
+put(sfx, R('switch', 0, 1.2), F(13.68), .9); put(sfx, R('switch', 1.0, 1.2), F(14.8), .9)             # turn off everything
+put(sfx, R('pdown'), F(15.6), .8)                                                                      # save battery
+put(sfx, poweroff(), F(18.1), .7)                                                                      # video game off
+put(sfx, R('glass'), F(21.6), 1.0); put(sfx, R('glass'), F(21.9), .7)                                  # WINDOWS FUCKING SHATTER
+put(sfx, R('lowbat'), F(23.5), .7)                                                                     # still one percent
+put(sfx, R('pdown2', 9.0, 5.0, fout=1.0), F(26.0), .9); put(sfx, boom(), F(26.82), .5)                # shut off the whole city
+put(sfx, R('lowbat'), F(28.2), .7); put(sfx, cricket(1.3), F(28.9), .25)                               # still one percent
+put(sfx, wind(3.5), F(29.6), .6)                                                                       # mountain, thunderstorm
+put(sfx, thunder(), F(30.6), .6)
+put(sfx, thunder(), F(33.78), 1.0); put(sfx, R('zap', .9, 2.4, fout=.4), F(34.2), 1.0)                # LIGHTNING HITS YOU
+put(sfx, R('zap', .9, 1.5, fout=.3), F(37.0), .7)                                                      # hair antenna
+put(sfx, riser(2.0), F(38.6), .7); put(sfx, ding(), F(40.48), .6)                                      # 1000 percent
+put(sfx, scratch(), F(41.69) - .1, .9); put(sfx, dun(), F(42.49) - .1, .6)                            # Wait. FUCK.
+put(sfx, riser(1.5), F(43.9), .5); put(sfx, rocket(3.5), F(45.5), .9)                                  # blasts off like a rocket
+put(sfx, ringtone(), F(48.0), .5)                                                                      # NASA calls
+put(sfx, whoosh(.6, 200, 2000), F(52.5), .9); put(sfx, thud(), F(53.2), .8)                            # send it back
+put(sfx, R('lowbat'), F(54.3), .8); put(sfx, R('trombone', 0, 2.6, fout=.6), F(54.7), .5)            # one percent
+put(sfx, boom(), F(55.7), .8); put(sfx, ding(), F(56.49), .6)                                          # FUCKING GENIUS
 
 import os
 VOICE = 'build/voice_loud.wav' if os.path.exists('build/voice_loud.wav') else 'build/voice_cut.wav'  # louder, lightly compressed voice
