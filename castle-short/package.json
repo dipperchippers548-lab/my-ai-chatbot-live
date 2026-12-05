@@ -1,0 +1,16 @@
+{
+  "name": "castle-short",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/archivo-black": "^5.0.19",
+    "three": "^0.160.0"
+  }
+}
