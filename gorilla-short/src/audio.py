@@ -99,8 +99,9 @@ while tp < s(33) - .1:                                    # chirpy vlog jingle
 
 # mix
 N2 = int((BOOM + 1.5) * SR); v = tracks['voice'][:N2]; sx = tracks['sfx'][:N2]; m = tracks['music'][:N2]
-venv = lp(np.abs(v), 6); duck = 1 - .5 * np.clip(venv / .08, 0, 1); sduck = 1 - .35 * np.clip(venv / .08, 0, 1)
-mix = v + sx * .75 * sduck + m * .45 * duck
+venv = lp(np.abs(v), 6); duck = 1 - .7 * np.clip(venv / .05, 0, 1); sduck = 1 - .6 * np.clip(venv / .05, 0, 1)
+sx = np.tanh(sx * 1.5) / 1.5   # squash loud sfx peaks so they can't bury the voice
+mix = v * 1.3 + sx * .35 * sduck + m * .22 * duck
 mix = np.tanh(mix * 1.1) / np.tanh(1.1); mix *= .95 / np.abs(mix).max()
 f0 = int((BOOM + .9) * SR); mix[f0:] *= np.linspace(1, 0, len(mix) - f0) ** 2   # ring out to black
 sf.write('build/mix.wav', mix, SR)
