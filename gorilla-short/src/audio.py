@@ -68,8 +68,17 @@ put('sfx', tweets(1.5), s(29) + .1, .9)
 # vlog + subscribe + ominous + jumpscare
 put('sfx', notif(), s(32) + .1, 1.0)
 put('sfx', drone(e(33) - s(33) + .2), s(33) - .1, .9)
-put('sfx', roar(1.2, 55, .9), s(34) - .02)
-jt = tt(1.3); put('sfx', np.tanh((np.sin(2 * np.pi * 41 * jt) * np.exp(-jt / .5) + lp(rs.randn(len(jt)), 400) * np.exp(-jt / .2) + hp(rs.randn(len(jt)), 3000) * np.exp(-jt / .08) * .5) * 3) * .8, s(34) - .02)
+# jumpscare: gorilla pops up WITH A GRENADE LAUNCHER -> scream -> thoonk -> KABOOM -> black
+def thoonk():
+    t = tt(.35); return np.tanh((np.sin(2 * np.pi * (55 + 140 * np.exp(-t / .015)) * t) * np.exp(-t / .07) + bp(rs.randn(len(t)), 200, 2500) * np.exp(-t / .03) * .8) * 2.5) * .9
+def whistle_short(d): t = tt(d); return np.sin(np.cumsum(2 * np.pi * (2400 - 1200 * t / d) / SR)) * np.minimum(1, t / .03) * .12
+SCARE = s(34) - .05; FIRE = e(34) - .35; BOOM = FIRE + .28
+put('sfx', clunk(), SCARE - .3, 1.0); put('sfx', pump(), SCARE - .12, .9)                         # cocking it in the dark
+put('sfx', roar(.6, 55, .8), SCARE)                                                              # jumpscare
+jt = tt(.5); put('sfx', np.tanh((lp(rs.randn(len(jt)), 400) * np.exp(-jt / .15) + hp(rs.randn(len(jt)), 3000) * np.exp(-jt / .06) * .6) * 3) * .7, SCARE)
+put('sfx', thoonk(), FIRE, 1.1); put('sfx', whistle_short(.26), FIRE + .02, 1.0)
+put('sfx', boom(), BOOM, 1.3); put('sfx', thud(2.5), BOOM)
+bt = tt(1.6); put('sfx', np.tanh(lp(rs.randn(len(bt)), 250) * np.exp(-bt / .4) * 4) * .6, BOOM)
 
 # music
 music_section(0.0, e(0) - .05, 1.2)
@@ -89,12 +98,13 @@ while tp < s(33) - .1:                                    # chirpy vlog jingle
     put('music', bongo(k % 2 == 0), tp, .3); tp += b8 * .9; k += 1
 
 # mix
-N2 = int((S[-1]['e'] + .25) * SR); v = tracks['voice'][:N2]; sx = tracks['sfx'][:N2]; m = tracks['music'][:N2]
+N2 = int((BOOM + 1.5) * SR); v = tracks['voice'][:N2]; sx = tracks['sfx'][:N2]; m = tracks['music'][:N2]
 venv = lp(np.abs(v), 6); duck = 1 - .5 * np.clip(venv / .08, 0, 1); sduck = 1 - .35 * np.clip(venv / .08, 0, 1)
 mix = v + sx * .75 * sduck + m * .45 * duck
 mix = np.tanh(mix * 1.1) / np.tanh(1.1); mix *= .95 / np.abs(mix).max()
+f0 = int((BOOM + .9) * SR); mix[f0:] *= np.linspace(1, 0, len(mix) - f0) ** 2   # ring out to black
 sf.write('build/mix.wav', mix, SR)
-for a, b, l in [(0, 1.1, 'hook'), (2, 3.2, 'voice'), (4.75, 5.7, 'chestbeat'), (7.8, 10.9, 'stats'), (13.4, 14.1, 'chomp'), (18.8, 22, 'chase'), (23.1, 23.6, 'crash'), (25.7, 27.2, 'vlog'), (28.7, 29.8, 'scare')]:
+for a, b, l in [(0, 1.1, 'hook'), (2, 3.2, 'voice'), (4.75, 5.7, 'chestbeat'), (7.8, 10.9, 'stats'), (13.4, 14.1, 'chomp'), (18.8, 22, 'chase'), (23.1, 23.6, 'crash'), (25.7, 27.2, 'vlog'), (28.6, 29.3, 'scare'), (29.8, 30.6, 'kaboom')]:
     x = mix[int(a * SR):int(b * SR)]; print(f'{l:10s} {20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9):6.1f} dB')
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'build/mix.wav', '-b:a', '160k', 'out/gorilla_full_audio.mp3'], check=True)
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'audio/user/voiceover_fast.wav', '-b:a', '128k', 'out/gorilla_voiceover_fast.mp3'], check=True)
