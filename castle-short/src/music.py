@@ -45,7 +45,7 @@ def make_music(dur, tm):
         while t < t1 - .05:
             bar = n // 8; root, pat = prog[bar % len(prog)]
             if n % 8 == 0: put('drone', drone(root, min(8 * e, t1 - t) + .3), t, .9)
-            put('pizz', pizz(pat[n % 4]), t, pg * (.9 if n % 2 == 0 else .55))
+            put('pizz', pizz(pat[n % 4] + 12), t, pg * (.9 if n % 2 == 0 else .55))
             if bells and BELL[n % 16]: put('bell', bell(BELL[n % 16]), t, bg)
             n += 1; t = t0 + n * e
     groove(0, 28.1, DAY)                                                       # day: curious pluck
@@ -71,6 +71,6 @@ def make_music(dur, tm):
     put('hit', boom(2.2), tm(p1), 1.0); put('bell', bell(74, 2.0) + bell(81, 2.0) * .6 + bell(86, 2.0) * .4, tm(p1), 1.0)
     put('drone', drone(38, 2.0), tm(p1), 1.0)
 
-    mix = st['drone'] * .45 + st['pizz'] * .55 + st['bell'] * .16 + st['drum'] * .55 + st['hit'] * .7 + st['riser'] * .25 + st['trem'] * .3
+    mix = st['drone'] * .3 + st['pizz'] * .7 + st['bell'] * .32 + st['drum'] * .55 + st['hit'] * .7 + st['riser'] * .25 + st['trem'] * .3
     mix = lp(mix, 6000)[:int(dur * SR)]; fade = int(.4 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
     return mix / np.abs(mix).max()

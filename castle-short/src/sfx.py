@@ -97,7 +97,7 @@ sfx -= np.mean(sfx)
 
 def rms_db(x): return 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
 music = make_music(CUT['duration'], tm)
-music *= 10 ** ((rms_db(voice) - 22) / 20) / np.sqrt(np.mean(music ** 2))   # bed ~22 dB under the voice (as measured on the reference)
+music *= 10 ** ((rms_db(voice) - 14) / 20) / np.sqrt(np.mean(music ** 2))   # bed ~14 dB under the voice (louder than the reference so it reads on phone speakers)
 mix = voice + sfx + music
 print('voice rms %.1f | music rms %.1f | sfx peak %.2f | pre-master peak %.2f' % (rms_db(voice), rms_db(music), np.abs(sfx).max(), np.abs(mix).max()))
 mix /= np.abs(mix).max() * 1.05
