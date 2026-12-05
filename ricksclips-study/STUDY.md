@@ -209,3 +209,10 @@ The plum line colour (#271923) and the 2D-cards-in-a-lit-3D-world look match the
   - The video streams are not reachable from the cloud session, so only stills were available.
   - Three or four MP4s (screen recordings are fine) would let us measure all of these.
 - **Partial transcripts:** in 5 scripts the auto-captions miss the final word.
+
+## Sound, measured from a real clip ("How Mine Salting Worked", 61 s, supplied by the user)
+- Master: -14.0 LUFS integrated, -2.0 dBFS peak, loudness range only 2.7 LU (dense, broadcast-loud). Near-mono (L/R correlation 0.995).
+- Voice: dry, close and upfront, compressed; nothing ever ducks it.
+- Music bed: never stops, sits roughly 18-22 dB under the voice. Dark and warm - 43% of the energy between words is 60-250 Hz (bass/drone), with soft bell/pluck melody notes on top; it changes character per story section.
+- SFX: sparse and literal - about 5 in 61 s, only on action words (gunshot on "fired", again on "shooting", a smash on "smashes", a riser into a hit at the ~70% turn, riser + explosion on "like a firecracker"). Hits peak at about voice level. No whooshes on every cut.
+- 50 ms level percentiles (2/5/10/50/90): -33.7 / -31.3 / -27.9 / -17.8 / -13.3 dB.
