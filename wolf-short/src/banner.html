@@ -1,0 +1,58 @@
+<!doctype html><html><body style="margin:0"><script src="/node_modules/three/build/three.min.js"></script><script>
+const S=1100; const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true}); renderer.setSize(S,S);
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+</script><script src="/src/pfp_wolf.js"></script><script>
+// background: bold radial burst
+const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
+const g=x.createRadialGradient(512,470,60,512,512,720);g.addColorStop(0,'#ffd23f');g.addColorStop(.55,'#ff7a1a');g.addColorStop(1,'#c4161c');x.fillStyle=g;x.fillRect(0,0,1024,1024);
+x.translate(512,470);for(let i=0;i<24;i++){x.rotate(Math.PI/12);x.fillStyle=i%2?'rgba(255,255,255,.08)':'rgba(0,0,0,.05)';x.beginPath();x.moveTo(0,0);x.lineTo(-130,-900);x.lineTo(130,-900);x.fill();}
+const bg=new THREE.CanvasTexture(c);bg.colorSpace=THREE.SRGBColorSpace;/*no bg*/
+scene.add(new THREE.HemisphereLight(0xfff0dd,0x553322,.7));
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(1.5,2,3);scene.add(key);
+const rim=new THREE.DirectionalLight(0xffe0a0,2.5);rim.position.set(-2,1.5,-2);scene.add(rim);
+const w=makeWolf(-0.06);
+// pose: head toward camera, mouth a bit open in a smug snarl
+w.body.position.y=.8; w.neck.rotation.x=.1; w.head.rotation.set(.05,-.25,0); w.jaw.rotation.x=.22;
+for(const e of w.ears)e.rotation.x=-.15;
+w.tail.rotation.x=-.4;
+for(const L of w.legs){L.hip.rotation.x=L.front?0:.2;L.knee.rotation.x=L.front?0:-.35;}
+w.root.rotation.y=-.55;
+// top hat + monocle
+const black=new THREE.MeshStandardMaterial({color:0x151515,roughness:.45}),band=new THREE.MeshStandardMaterial({color:0xb3121b,roughness:.5});
+const hat=new THREE.Group();hat.position.set(0,.15,-.02);hat.rotation.set(-.15,0,.18);w.head.add(hat);
+const brim=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.018,40),black);hat.add(brim);
+const crown=new THREE.Mesh(new THREE.CylinderGeometry(.11,.115,.2,40),black);crown.position.y=.1;hat.add(crown);
+const b2=new THREE.Mesh(new THREE.CylinderGeometry(.117,.117,.035,40),band);b2.position.y=.03;hat.add(b2);
+const gold=new THREE.MeshStandardMaterial({color:0xd8a531,metalness:.9,roughness:.25});
+const mono=new THREE.Mesh(new THREE.TorusGeometry(.034,.006,12,40),gold);mono.position.set(.062,.03,.13);w.head.add(mono);
+const glass=new THREE.Mesh(new THREE.CircleGeometry(.033,32),new THREE.MeshStandardMaterial({color:0xddeeff,transparent:true,opacity:.25,metalness:.5,roughness:.05}));glass.position.copy(mono.position);glass.position.z+=.002;w.head.add(glass);
+const chainPts=[];for(let i=0;i<=20;i++){const u=i/20;chainPts.push(new THREE.Vector3(.062+.05*u,.0-.18*u+.08*u*u,.132-.08*u));}
+w.head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chainPts),40,.003,6),gold));
+scene.updateMatrixWorld();
+const hp=new THREE.Vector3();w.head.getWorldPosition(hp);
+const cam=new THREE.PerspectiveCamera(29,1,.05,50);cam.position.set(hp.x-.35,hp.y+.05,hp.z+1.55);cam.lookAt(hp.x-.02,hp.y+.1,hp.z+.05);
+renderer.render(scene,cam);
+(async()=>{const f=new FontFace('Nunito','url(/node_modules/@fontsource/nunito/files/nunito-latin-900-normal.woff2)',{weight:'900'});await f.load();document.fonts.add(f);
+const B=document.createElement('canvas');B.width=2560;B.height=1440;document.body.appendChild(B);const b=B.getContext('2d');
+const g=b.createRadialGradient(1700,720,80,1280,720,1500);g.addColorStop(0,'#ffd23f');g.addColorStop(.45,'#ff7a1a');g.addColorStop(1,'#b3121b');b.fillStyle=g;b.fillRect(0,0,2560,1440);
+b.save();b.translate(1700,720);for(let i=0;i<36;i++){b.rotate(Math.PI/18);b.fillStyle=i%2?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)';b.beginPath();b.moveTo(0,0);b.lineTo(-260,-2000);b.lineTo(260,-2000);b.fill();}b.restore();
+// grass strip + paw prints vibe at bottom
+
+// mascot badge (inside the mobile safe area)
+const cx=1790,cy=720,R=190;
+b.save();b.beginPath();b.arc(cx,cy,R+22,0,7);b.fillStyle='#1a0a05';b.fill();b.beginPath();b.arc(cx,cy,R+10,0,7);b.fillStyle='#ffe14a';b.fill();
+b.beginPath();b.arc(cx,cy,R,0,7);b.clip();
+const g2=b.createRadialGradient(cx,cy-30,20,cx,cy,R);g2.addColorStop(0,'#ffd23f');g2.addColorStop(1,'#e0441a');b.fillStyle=g2;b.fillRect(cx-R,cy-R,2*R,2*R);
+b.drawImage(renderer.domElement,cx-R*1.05,cy-R*1.08,R*2.1,R*2.1);b.restore();
+// text
+const st=(t,x,y,s,f,lw)=>{b.font=`900 ${s}px Nunito`;b.lineJoin='round';b.lineWidth=lw||s*.16;b.strokeStyle='#1a0a05';b.strokeText(t,x,y);b.fillStyle=f;b.fillText(t,x,y);};
+b.textBaseline='alphabetic';b.textAlign='left';
+b.save();b.translate(540,0);b.rotate(-.02);
+st('BLOODY',0,660,150,'#ff3b2f');
+st('SURVIVAL GUIDE',0,800,128,'#ffffff');
+b.restore();
+st('Terrible survival advice. Delivered properly.',548,880,44,'#ffe14a',11);
+window.ready=true;})();
+</script></body></html>
