@@ -306,8 +306,4 @@
   } });
 
   window.SCENES = S;
-  window.renderAt = (t) => {
-    const sc = S.find(s => t >= s.start && t < s.end) || S[S.length - 1];
-    document.getElementById('s').innerHTML = sc.draw(t);
-  };
 })();
