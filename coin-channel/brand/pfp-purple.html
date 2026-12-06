@@ -1,0 +1,4 @@
+<!doctype html><html><head><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/coin.js"></script><style>html,body{margin:0}</style></head><body>
+<svg id="s" width="800" height="800" viewBox="0 0 800 800"></svg><script>
+document.getElementById('s').innerHTML='<rect width="800" height="800" fill="#a46cff"/>'+[...Array(12)].map((_,i)=>'<path d="M400 400 L'+(400+900*Math.cos(i*.5236))+' '+(400+900*Math.sin(i*.5236))+' L'+(400+900*Math.cos(i*.5236+.26))+' '+(400+900*Math.sin(i*.5236+.26))+'Z" fill="#fff" opacity=".08"/>').join('')+coinSVG({expr:'smug',pose:'idle',x:392,y:415,scale:2.75}).replace(/<polyline[^>]*>/g,'').replace(/<circle cx="-?1[01]\d" cy="1\d\d"[^>]*>/g,'').replace(/<ellipse cx="0" cy="182"[^>]*>/,'').replace(/<path d="M-?\d+ 1[67]\d[^>]*>/g,'');
+</script></body></html>

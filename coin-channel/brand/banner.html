@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/coin.js"></script>
+<style>html,body{margin:0;width:2560px;height:1440px;overflow:hidden}</style></head><body>
+<svg id="s" width="2560" height="1440" viewBox="0 0 2560 1440"></svg><script>
+const INK='#1b1b1f', W=2560, H=1440, CX=1280, CY=720;
+const SAFE=new URLSearchParams(location.search).has('guide');
+const bill=(x,y,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><rect x="-46" y="-21" width="92" height="42" rx="4" fill="#8ed17a" stroke="${INK}" stroke-width="4.5"/><rect x="-38" y="-14" width="76" height="28" rx="3" fill="none" stroke="#5ea94b" stroke-width="2.5"/><circle r="11" fill="#c9eebc" stroke="${INK}" stroke-width="3.5"/><text y="8" font-family="Anton" font-size="20" text-anchor="middle" fill="${INK}">$</text></g>`;
+const mini=(x,y,s,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><circle r="40" fill="#F7BE2F" stroke="${INK}" stroke-width="7"/><circle r="29" fill="none" stroke="#D99A10" stroke-width="5"/><text y="15" font-family="Anton" font-size="42" text-anchor="middle" fill="#A9670A">$</text></g>`;
+let g=`<rect width="${W}" height="${H}" fill="#19b5a5"/>`;
+// rays from coin
+for(let i=0;i<24;i++){const a=i*Math.PI/12;g+=`<path d="M780 720 L${780+3000*Math.cos(a)} ${720+3000*Math.sin(a)} L${780+3000*Math.cos(a+.13)} ${720+3000*Math.sin(a+.13)}Z" fill="#fff" opacity=".07"/>`;}
+// confetti of bills and coins across the whole width (outside text area)
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+for(let i=0;i<46;i++){const x=rnd()*W,y=rnd()*H;if(x>1050&&x<2100&&y>480&&y<960)continue;if(x>560&&x<1000&&y>470&&y<980)continue;
+  g+= i%3? bill(x,y,rnd()*80-40,1+rnd()*.8) : mini(x,y,.8+rnd()*.6,rnd()*60-30);}
+// coin mascot
+g+=coinSVG({expr:'smug',pose:'point',x:820,y:680,scale:1.18,tie:true});
+// name + tagline
+g+=`<g font-family="Lucky" text-anchor="start">
+<text x="1080" y="690" font-size="210" fill="#F7BE2F" stroke="${INK}" stroke-width="22" paint-order="stroke" stroke-linejoin="round">COINBERT</text>
+</g>
+<g transform="translate(1084 728)"><rect width="930" height="96" rx="18" fill="${INK}"/><text x="465" y="66" font-family="Anton" font-size="54" fill="#fff" text-anchor="middle" letter-spacing="2">HOW BORING BUSINESSES PRINT MONEY</text></g>
+<text x="1090" y="880" font-family="Marker" font-size="44" fill="#fff" paint-order="stroke" stroke="${INK}" stroke-width="10" stroke-linejoin="round">New explainer every week</text>`;
+if(SAFE)g+=`<rect x="${CX-773}" y="${CY-211.5}" width="1546" height="423" fill="none" stroke="red" stroke-width="6" stroke-dasharray="20 12"/><rect x="0" y="${CY-211.5}" width="2560" height="423" fill="none" stroke="yellow" stroke-width="4"/>`;
+document.getElementById('s').innerHTML=g;
+</script></body></html>
