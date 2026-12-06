@@ -54,9 +54,10 @@ function yard() { const sc = new THREE.Scene(); sc.background = new THREE.Color(
   window.__sc = sc; return { scene: sc, setDepth, piles, HO }; }
 
 // ===================== HUD =====================
-function caption(t) { const c = CAP.find(c => t >= c.s - .02 && t < c.end); if (!c) return; const k = pop(t - c.s + .02), y = H * .66; og.save(); og.translate(W / 2, y); og.scale(.85 + .15 * k, .85 + .15 * k);
-  og.font = '900 100px Nunito'; og.textAlign = 'center'; og.lineJoin = 'round'; let txt = c.text.replace(/FUCK/g, 'F***'), size = 100; while (og.measureText(txt).width > W * .86 && size > 60) { size -= 6; og.font = `900 ${size}px Nunito`; }
-  og.lineWidth = 24; og.strokeStyle = '#000'; og.strokeText(txt, 0, 0); og.fillStyle = '#ffd23a'; og.fillText(txt, 0, 0); og.restore(); }
+function caption(t) { const c = CAP.find(c => t >= c.s - .02 && t < c.end); if (!c) return; const k = pop(t - c.s + .02), y = H * .62; og.save(); og.translate(W / 2, y); og.scale(.9 + .1 * k, .9 + .1 * k);
+  const txt = c.text.replace(/FUCK/g, 'F***'); og.font = '900 80px Nunito'; og.textAlign = 'center'; og.lineJoin = 'round'; let lines = [txt]; const ws = txt.split(' ');
+  if (ws.length > 1 && og.measureText(txt).width > W * .62) { const m = ws.length > 2 ? 2 : 1; lines = [ws.slice(0, m).join(' '), ws.slice(m).join(' ')]; }   // Semi-style: stack into two lines
+  lines.forEach((l, i) => { const yy = (i - (lines.length - 1) / 2) * 84; og.lineWidth = 18; og.strokeStyle = '#000'; og.strokeText(l, 0, yy); og.fillStyle = '#ffd23a'; og.fillText(l, 0, yy); }); og.restore(); }
 let TIMER = null;    // [start final-time, start secs, zero final-time]
 function timerHud(t) { if (!TIMER) return; const [t0, s0, t1] = TIMER; if (t < t0) return; const left = Math.max(0, Math.round(s0 * (1 - clamp((t - t0) / (t1 - t0)) ** 1.15))); const k = pop(t - t0), x = W / 2, y = 230, red = left === 0 && Math.floor(t * 6) % 2;
   og.save(); og.translate(x, y); og.scale(k, k); og.fillStyle = red ? '#ffffff' : '#e8423a'; og.beginPath(); og.roundRect(-200, -72, 400, 128, 32); og.fill(); og.fillStyle = red ? '#e8423a' : '#fff'; og.textAlign = 'center'; og.font = '900 40px Nunito'; og.fillText('MOM HOME IN', 0, -24); og.font = '900 66px Nunito'; og.fillText(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, 0, 38); og.restore(); }
