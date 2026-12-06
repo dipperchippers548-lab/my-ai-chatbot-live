@@ -62,6 +62,5 @@ function makeBoat() {
   for (const x of [-.35, .35]) add(new THREE.CylinderGeometry(.025, .025, 1.6, 8), railM, [x, .4, -3.05]);
   for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.02, .02, .7, 8), railM, [0, -.25 + i * .3, -3.05], [1, 1, 1], [0, 0, Math.PI / 2]);
   add(new THREE.BoxGeometry(.5, .5, .5), new THREE.MeshStandardMaterial({ color: 0x333333 }), [.6, .8, -3.2]);   // outboard motor
-  add(new THREE.TextGeometry ? new THREE.BoxGeometry(.01, .01, .01) : new THREE.BoxGeometry(.01, .01, .01), railM, [0, 0, 0]);
   scene.add(g); return { g, wheel, chair };
 }

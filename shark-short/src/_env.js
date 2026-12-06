@@ -30,7 +30,7 @@ scene.add(sun); scene.add(sun.target); const SUNDIR = sun.position.clone().norma
 // water: camera-following displaced grid
 const WATER_SEG = 220, WATER_SIZE = 140;
 const waterGeo = new THREE.PlaneGeometry(WATER_SIZE, WATER_SIZE, WATER_SEG, WATER_SEG); waterGeo.rotateX(-Math.PI / 2);
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x1b8fb0, roughness: .12, metalness: .05, envMapIntensity: .9, side: THREE.DoubleSide, transparent: true, opacity: .93 });
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x0a6d8c, roughness: .18, metalness: 0, envMapIntensity: .55, side: THREE.DoubleSide });
 const water = new THREE.Mesh(waterGeo, waterMat); water.receiveShadow = true; scene.add(water);
 const W0 = waterGeo.attributes.position.array.slice();
 function updateWater(t, cx, cz) {
@@ -58,12 +58,12 @@ const drops = []; for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(new 
 function splashAt(list, t, t0, p, k = 1, dur = 1.1) { list.forEach(d => { const u = d.userData, a = t - t0; d.visible = a > 0 && a < dur; if (!d.visible) return; d.position.set(p.x + u.v.x * a * k, p.y + (u.v.y * a - 4.9 * a * a) * k, p.z + u.v.z * a * k); d.scale.setScalar(u.sz * (1 + a) * k); d.material.opacity = .9 * (1 - a / dur); }); }
 // blood in the water
 const bloodTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 40; i++) { const r = 20 + rnd() * 60, px = 128 + (rnd() - .5) * 120, py = 128 + (rnd() - .5) * 120; const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(170,10,20,.55)'); g.addColorStop(1, 'rgba(170,10,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); } return new THREE.CanvasTexture(c); })();
-const blood = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: bloodTex, transparent: true, depthWrite: false })); blood.rotation.x = -Math.PI / 2; scene.add(blood);
+const blood = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: bloodTex, transparent: true, opacity: .75, depthWrite: false })); blood.renderOrder = 5; blood.rotation.x = -Math.PI / 2; scene.add(blood);
 function envUpdate(t, dusk, under, cam) {
   skyU.dusk.value = dusk; hemi.intensity = lerp(1.1, .45, dusk); sun.intensity = lerp(2.6, .7, dusk); sun.color.setHex(dusk > .5 ? 0xff9a60 : 0xfff2d8);
-  if (under) { scene.fog = new THREE.Fog(FOG_SEA, 1, 22); } else { scene.fog = new THREE.Fog(FOG_AIR.clone().lerp(FOG_DUSK, dusk), 60, 420); }
+  if (under) { scene.fog = new THREE.Fog(FOG_SEA, 1, 22); } else { scene.fog = new THREE.Fog(FOG_AIR.clone().lerp(FOG_DUSK, dusk), 40, 300); }
   sky.visible = !under; seabed.visible = under; shafts.forEach(s => s.visible = under); specks.forEach((s, i) => { s.visible = under; const u = s.userData; s.position.set(cam.x + u.x + Math.sin(t + i) * .2, u.y + Math.sin(t * .7 + i) * .1, cam.z + u.z); });
-  waterMat.color.setHex(under ? 0x7fd8e8 : 0x1b8fb0); waterMat.opacity = under ? .7 : .93;
+  waterMat.color.setHex(under ? 0x7fd8e8 : 0x0a6d8c);
   sun.target.position.set(cam.x, 0, cam.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 40);
   updateWater(t, cam.x, cam.z);
 }
