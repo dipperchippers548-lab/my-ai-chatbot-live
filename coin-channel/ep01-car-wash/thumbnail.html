@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/coin.js"></script>
+<style>html,body{margin:0;width:1280px;height:720px;overflow:hidden}</style></head><body>
+<svg id="s" width="1280" height="720" viewBox="0 0 1280 720"></svg>
+<script>
+const INK='#1b1b1f';
+const bill=(x,y,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><rect x="-46" y="-21" width="92" height="42" rx="4" fill="#8ed17a" stroke="${INK}" stroke-width="4.5"/><rect x="-38" y="-14" width="76" height="28" rx="3" fill="none" stroke="#5ea94b" stroke-width="2.5"/><circle r="11" fill="#c9eebc" stroke="${INK}" stroke-width="3.5"/><text y="8" font-family="Anton" font-size="20" text-anchor="middle" fill="${INK}">$</text></g>`;
+const bubble=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" fill-opacity=".85" stroke="#2a6fb0" stroke-width="3"/><path d="M${x-r*.45} ${y-r*.2} a${r*.5} ${r*.5} 0 0 1 ${r*.35} -${r*.35}" stroke="#2a6fb0" stroke-width="2.5" fill="none"/>`;
+const label=(x,y,txt,ax,ay,bx,by,rot=-4)=>`<g font-family="Marker" font-size="34" fill="${INK}"><text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" paint-order="stroke" stroke="#fff" stroke-width="10" stroke-linejoin="round">${txt}</text></g>
+ <path d="M${ax} ${ay} Q${(ax+bx)/2+30} ${(ay+by)/2-30} ${bx} ${by}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+ <path d="M${bx} ${by} l-4 -22 M${bx} ${by} l-22 -4" stroke="${INK}" stroke-width="5" stroke-linecap="round" transform="rotate(${Math.atan2(by-ay,bx-ax)*180/Math.PI-45} ${bx} ${by})"/>`;
+
+let g='';
+// sky + sun rays
+g+=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc4ff"/><stop offset="1" stop-color="#d9f3ff"/></linearGradient>
+<radialGradient id="glow" cx=".72" cy=".42" r=".55"><stop offset="0" stop-color="#fff6b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient></defs>
+<rect width="1280" height="720" fill="url(#sky)"/>`;
+for(let i=0;i<14;i++){const a=i*Math.PI*2/14;g+=`<path d="M920 330 L${920+1400*Math.cos(a)} ${330+1400*Math.sin(a)} L${920+1400*Math.cos(a+.11)} ${330+1400*Math.sin(a+.11)}Z" fill="#fff" opacity=".13"/>`;}
+g+=`<rect width="1280" height="720" fill="url(#glow)"/>`;
+// ground
+g+=`<rect x="0" y="600" width="1280" height="120" fill="#9aa3ad" stroke="${INK}" stroke-width="6"/><path d="M0 660 H1280" stroke="#fff" stroke-width="6" stroke-dasharray="60 40" opacity=".8"/>`;
+// building
+g+=`<rect x="610" y="250" width="640" height="352" fill="#fff" stroke="${INK}" stroke-width="7"/>
+<rect x="610" y="250" width="640" height="56" fill="#19b5a5" stroke="${INK}" stroke-width="7"/>
+<path d="M610 306 h640" stroke="${INK}" stroke-width="7"/>
+<rect x="640" y="330" width="120" height="90" rx="6" fill="#bfe8ff" stroke="${INK}" stroke-width="6"/><rect x="1100" y="330" width="120" height="90" rx="6" fill="#bfe8ff" stroke="${INK}" stroke-width="6"/>
+<path d="M650 345 l30 -10 M1110 345 l30 -10" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`;
+// sign on roof
+g+=`<rect x="700" y="150" width="460" height="92" rx="14" fill="#ff4f7b" stroke="${INK}" stroke-width="7"/><path d="M800 242 v10 M1060 242 v10" stroke="${INK}" stroke-width="8"/>
+<text x="930" y="216" font-family="Lucky" font-size="58" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="3" paint-order="stroke">SUDS EXPRESS</text>`;
+// tunnel arch
+g+=`<path d="M790 602 V420 Q790 330 930 330 Q1070 330 1070 420 V602Z" fill="#253042" stroke="${INK}" stroke-width="7"/>`;
+const strips=['#ff4f7b','#ffd23f','#19b5a5','#5cc4ff','#a46cff','#ff8a3d','#ff4f7b','#ffd23f','#19b5a5','#5cc4ff'];
+strips.forEach((c,i)=>{const x=812+i*24;g+=`<path d="M${x} 352 v${110+(i%3)*18} q0 12 -6 18" stroke="${c}" stroke-width="15" stroke-linecap="round" fill="none" opacity=".95"/>`;});
+// car (front view) coming out
+g+=`<g transform="translate(930 540)">
+<rect x="-150" y="-10" width="300" height="80" rx="26" fill="#e83b3b" stroke="${INK}" stroke-width="7"/>
+<path d="M-112 -10 L-82 -82 Q-78 -92 -66 -92 H66 Q78 -92 82 -82 L112 -10Z" fill="#e83b3b" stroke="${INK}" stroke-width="7"/>
+<path d="M-90 -18 L-66 -74 H66 L90 -18Z" fill="#bfe8ff" stroke="${INK}" stroke-width="6"/><path d="M-50 -60 l22 -6 M-56 -40 l50 -14" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+<circle cx="-104" cy="22" r="20" fill="#fff6b0" stroke="${INK}" stroke-width="6"/><circle cx="104" cy="22" r="20" fill="#fff6b0" stroke="${INK}" stroke-width="6"/>
+<rect x="-58" y="14" width="116" height="26" rx="8" fill="#253042" stroke="${INK}" stroke-width="6"/>
+<rect x="-132" y="66" width="44" height="26" rx="8" fill="${INK}"/><rect x="88" y="66" width="44" height="26" rx="8" fill="${INK}"/></g>`;
+// bubbles + cash bursting out
+[[800,330,22],[1075,360,26],[770,450,16],[1090,470,18],[1040,300,14],[840,300,12]].forEach(b=>g+=bubble(...b));
+[[700,250,-28,1.1],[735,105,18,1.0],[640,460,-12,1],[1180,200,22,1],[1210,470,-20,1.05],[560,200,10,.95],[860,105,-14,.9],[1015,95,16,.95],[1260,330,30,.9]].forEach(b=>g+=bill(...b));
+// title
+g+=`<g font-family="Anton" text-anchor="start" paint-order="stroke" stroke="${INK}" stroke-linejoin="round">
+<text x="36" y="132" font-size="118" fill="#fff" stroke-width="18">IT PRINTS</text>
+<text x="36" y="268" font-size="150" fill="#FFD23F" stroke-width="20">MONEY</text></g>`;
+// labels
+g+=`<g transform="translate(500 365) rotate(-6)"><rect x="-118" y="-58" width="236" height="116" rx="10" fill="#fff" stroke="${INK}" stroke-width="6"/>
+<text y="-8" font-family="Marker" font-size="38" text-anchor="middle" fill="${INK}">costs <tspan fill="#e83b3b">$3</tspan></text>
+<text y="40" font-family="Marker" font-size="38" text-anchor="middle" fill="${INK}">sells <tspan fill="#2e9e44">$25</tspan></text></g>
+<path d="M590 420 Q690 470 770 505" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+<path d="M770 505 l-30 -2 M770 505 l-14 -26" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`;
+// coin mascot
+g+=coinSVG({expr:'smug',pose:'point',x:205,y:448,scale:1.32});
+document.getElementById('s').innerHTML=g;
+</script></body></html>

@@ -1,0 +1,10 @@
+<!doctype html><html><head><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/coin.js"></script>
+<style>body{margin:0;background:#fffdf6}</style></head><body><svg id="s" width="1600" height="1000" viewBox="0 0 1600 1000"></svg>
+<script>
+const items=[['neutral','idle'],['smug','point'],['shocked','shrug'],['worried','hold','cash'],['happy','cheer'],['smug','think',null,true]];
+let g=`<text x="800" y="70" text-anchor="middle" font-family="Anton" font-size="56" fill="#1b1b1f">MEET PENNY</text>`;
+items.forEach(([e,p,prop,tie],i)=>{const cx=270+(i%3)*530, cy=270+Math.floor(i/3)*440;
+ g+=coinSVG({expr:e,pose:p,x:cx,y:cy,scale:1,prop:prop||'none',tie:!!tie});
+ g+=`<text x="${cx}" y="${cy+235}" text-anchor="middle" font-family="Marker" font-size="30" fill="#555">${e} · ${p}${tie?' · bow tie':''}</text>`;});
+document.getElementById('s').innerHTML=g;
+</script></body></html>
