@@ -28,7 +28,7 @@ for a, b in cuts + [[dur, dur]]:
 o = wave.open('build/voice_cut.wav', 'w'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes((out * 32767).astype(np.int16).tobytes()); o.close()
 import subprocess, os
 SPEED = 1.45  # Semi pace: ~4 words/s, no dead air
-PITCH = 1.08  # pitched up a touch
+PITCH = 1.0  # user: natural pitch
 os.replace('build/voice_cut.wav', 'build/voice_cut_1x.wav')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'build/voice_cut_1x.wav', '-af', 'asetrate=%d,aresample=44100,atempo=%.5f' % (round(44100 * PITCH), SPEED / PITCH), 'build/voice_cut.wav'], check=True)
 OFF = 0.0  # no cold open
