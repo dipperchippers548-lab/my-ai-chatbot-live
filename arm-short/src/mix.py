@@ -103,12 +103,12 @@ def R(name, start=0.0, dur=None, fin=.005, fout=.08):
     x = x / (loud + 1e-9) * .25; x = x / max(1, np.abs(x).max())        # same loudness for every sample
     fi, fo = int(fin * SR), int(fout * SR); x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo); return x
 # Semi-style: only a handful of hits, on the big moments
-put(sfx, R('swish', 0, .6), F(2.3), .8)                                                       # desk slides out of the classroom
-put(sfx, R('alarm', 0, 2.4, fout=.6), F(10.25), .55)                                          # like a fucking fire alarm
-put(sfx, R('swish', 1.0, .6), F(20.42), .9); put(sfx, R('boom', 0, 1.6, fout=.5), F(20.42), .6)   # AHHH-CHOO -> nurse in the parking lot
-put(sfx, R('jet', 26.0, 2.6, fin=.05, fout=.9), F(30.75), .75)                                # Choo. -> plane to Japan
-put(sfx, dun(), F(36.0) - .08, .45)                                                           # Wait. FUCK.
-put(sfx, R('boom', 0, 2.5, fout=.8), F(57.15), 1.0); put(sfx, R('jet', 24.0, 4.0, fin=.05, fout=1.2), F(57.15), .9)   # the big one: every plane takes off
+put(sfx, R('shot', 0, 1.6, fout=.6), F(3.05), .7)                                             # arm shoots off through three walls
+put(sfx, R('shot', 2.45, 2.0, fout=.7), F(21.82), .95)                                        # BING -> like a shotgun
+put(sfx, R('glass', 0, 1.4, fout=.4), F(26.6), .55)                                           # all four cops out the window
+put(sfx, R('shot', 4.85, 1.6, fout=.6), F(38.95), .85); put(sfx, R('crowd', .6, 2.6, fin=.2, fout=.9), F(40.3), .45)   # T-shirt cannon, crowd
+put(sfx, dun(), F(45.03) - .08, .4)                                                            # Wait. Fuck.
+put(sfx, R('boom', 0, 3.0, fout=1.0), F(69.67), 1.0); put(sfx, R('shot', 7.35, 1.6, fout=.6), F(69.67), .8)   # BOOM -> missile
 
 import os
 VOICE = 'build/voice_loud.wav' if os.path.exists('build/voice_loud.wav') else 'build/voice_cut.wav'  # louder, lightly compressed voice
