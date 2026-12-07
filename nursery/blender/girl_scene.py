@@ -25,18 +25,18 @@ def principled(name, color, **kw):
     for k, v in kw.items(): b.inputs[k].default_value = v
     return m, b
 def skin_mat(blush=False):
-    m, b = principled('skin' + ('_face' if blush else ''), '#f6c19c', Roughness=.47, **{'Subsurface Weight': .35, 'Subsurface Scale': .012, 'Coat Weight': .08, 'Coat Roughness': .4, 'Sheen Weight': .25})
+    m, b = principled('skin' + ('_face' if blush else ''), '#fcc4a2', Roughness=.4, **{'Subsurface Weight': .35, 'Subsurface Scale': .012, 'Coat Weight': .14, 'Coat Roughness': .3, 'Sheen Weight': .25})
     b.inputs['Subsurface Radius'].default_value = (1, .35, .2)
     if blush:   # rosy cheeks + slightly pink nose tip, from object-space distance
         nt = m.node_tree; N = nt.nodes; L = nt.links
         tc = N.new('ShaderNodeTexCoord'); acc = None
-        for c, r, amt in (((.098, -.155, -.062), .075, .7), ((-.098, -.155, -.062), .075, .7), ((0, -.215, -.047), .03, .3)):
+        for c, r, amt in (((.098, -.155, -.068), .075, .8), ((-.098, -.155, -.068), .075, .8), ((0, -.215, -.047), .03, .35)):
             dist = N.new('ShaderNodeVectorMath'); dist.operation = 'DISTANCE'; L.new(tc.outputs['Object'], dist.inputs[0]); dist.inputs[1].default_value = c
             mr = N.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = r; mr.inputs['From Max'].default_value = 0; mr.inputs['To Max'].default_value = amt
             L.new(dist.outputs['Value'], mr.inputs['Value'])
             if acc is None: acc = mr.outputs['Result']
             else: mx = N.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; L.new(acc, mx.inputs[0]); L.new(mr.outputs['Result'], mx.inputs[1]); acc = mx.outputs[0]
-        mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(acc, mix.inputs['Factor']); mix.inputs['A'].default_value = srgb('#f6c19c'); mix.inputs['B'].default_value = srgb('#ff8c8c')
+        mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(acc, mix.inputs['Factor']); mix.inputs['A'].default_value = srgb('#fcc4a2'); mix.inputs['B'].default_value = srgb('#ff8a8e')
         L.new(mix.outputs['Result'], b.inputs['Base Color'])
     return m
 def hair_mat():
@@ -46,6 +46,10 @@ def hair_mat():
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 3; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
     ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = .35; ramp.color_ramp.elements[0].color = srgb('#7a3b1c'); ramp.color_ramp.elements[1].position = .7; ramp.color_ramp.elements[1].color = srgb('#8c4a26')
     L.new(nz.outputs['Fac'], ramp.inputs['Fac']); L.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    mp2 = N.new('ShaderNodeMapping'); mp2.inputs['Scale'].default_value = (900, 900, 40); L.new(tc.outputs['Object'], mp2.inputs['Vector'])
+    nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 1.0; nz2.inputs['Detail'].default_value = 2; L.new(mp2.outputs['Vector'], nz2.inputs['Vector'])
+    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .25; bump.inputs['Distance'].default_value = .0004
+    L.new(nz2.outputs['Fac'], bump.inputs['Height']); L.new(bump.outputs['Normal'], b.inputs['Normal'])
     return m
 def eye_mat():
     m, b = principled('eye', '#ffffff', Roughness=.03, IOR=1.38)
@@ -57,14 +61,14 @@ def eye_mat():
     back = N.new('ShaderNodeMath'); back.operation = 'GREATER_THAN'; L.new(sep.outputs['Y'], back.inputs[0]); back.inputs[1].default_value = 0
     dd = N.new('ShaderNodeMath'); dd.operation = 'MAXIMUM'; L.new(ln.outputs['Value'], dd.inputs[0]); L.new(back.outputs[0], dd.inputs[1])
     ramp = N.new('ShaderNodeValToRGB'); E = ramp.color_ramp.elements; ramp.color_ramp.interpolation = 'EASE'
-    stops = [(0, '#070302'), (.33, '#0a0402'), (.36, '#4a2410'), (.52, '#7a4520'), (.635, '#5a2c10'), (.675, '#2a1206'), (.70, '#fdfdfd'), (1, '#f4f4f4')]
+    stops = [(0, '#070302'), (.37, '#0a0402'), (.40, '#4a2410'), (.6, '#8a5225'), (.72, '#5c2e12'), (.765, '#22100a'), (.79, '#fdfdfd'), (1, '#f4f4f4')]
     E[0].position, E[0].color = stops[0][0], srgb(stops[0][1]); E[1].position, E[1].color = stops[-1][0], srgb(stops[-1][1])
     for p, c in stops[1:-1]: e = E.new(p); e.color = srgb(c)
     L.new(dd.outputs[0], ramp.inputs['Fac'])
     # warm amber glow in the lower iris
     lo = N.new('ShaderNodeMapRange'); lo.interpolation_type = 'SMOOTHSTEP'; lo.inputs['From Min'].default_value = -.1; lo.inputs['From Max'].default_value = -.55; L.new(sep.outputs['Z'], lo.inputs['Value'])
-    band = N.new('ShaderNodeMapRange'); band.interpolation_type = 'SMOOTHSTEP'; band.inputs['From Min'].default_value = .66; band.inputs['From Max'].default_value = .56; L.new(dd.outputs[0], band.inputs['Value'])
-    band2 = N.new('ShaderNodeMapRange'); band2.interpolation_type = 'SMOOTHSTEP'; band2.inputs['From Min'].default_value = .33; band2.inputs['From Max'].default_value = .39; L.new(dd.outputs[0], band2.inputs['Value'])
+    band = N.new('ShaderNodeMapRange'); band.interpolation_type = 'SMOOTHSTEP'; band.inputs['From Min'].default_value = .74; band.inputs['From Max'].default_value = .62; L.new(dd.outputs[0], band.inputs['Value'])
+    band2 = N.new('ShaderNodeMapRange'); band2.interpolation_type = 'SMOOTHSTEP'; band2.inputs['From Min'].default_value = .37; band2.inputs['From Max'].default_value = .43; L.new(dd.outputs[0], band2.inputs['Value'])
     mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(lo.outputs['Result'], mul.inputs[0]); L.new(band.outputs['Result'], mul.inputs[1])
     mul2 = N.new('ShaderNodeMath'); mul2.operation = 'MULTIPLY'; L.new(mul.outputs[0], mul2.inputs[0]); L.new(band2.outputs['Result'], mul2.inputs[1])
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'SCREEN'; L.new(mul2.outputs[0], mix.inputs['Factor']); L.new(ramp.outputs['Color'], mix.inputs['A']); mix.inputs['B'].default_value = srgb('#e0a04c')
@@ -81,7 +85,8 @@ M = {
     'white': principled('white', '#fbfbf8', Roughness=.65, **{'Sheen Weight': .5})[0],
     'shoe': principled('shoe', '#ff3d54', Roughness=.2, **{'Coat Weight': .7, 'Coat Roughness': .05})[0],
     'yellow': principled('yellow', '#ffc928', Roughness=.25, **{'Coat Weight': .6, 'Coat Roughness': .05})[0],
-    'lash': principled('lash', '#2e170b', Roughness=.5)[0],
+    'lash': principled('lash', '#2a1409', Roughness=.5)[0],
+    'brow': principled('brow', '#7a4527', Roughness=.55)[0],
 }
 
 # ---------- objects ----------
@@ -107,7 +112,7 @@ for vis in GS.VISEMES:
         if f'{k}_{vis}:v' in D: objs.append(part(f'{k}_{vis}', [mt], headrig, GS.HC))
     HEADS[vis] = objs
 part('hair', ['hair'], headrig, GS.HC)
-for i in range(2): part(f'tie{i}', ['yellow'], headrig, GS.HC); part(f'brow{i}', ['lash'], headrig, GS.HC)
+for i in range(2): part(f'tie{i}', ['yellow'], headrig, GS.HC); part(f'brow{i}', ['brow'], headrig, GS.HC)
 
 # eyes: socket empty (scaled) -> ball (look) + lid (blink) with lash line
 def uv_sphere(name, r, mat, parent, z_cut=None, seg=64, rings=40):
@@ -122,7 +127,7 @@ for i, (s, c) in enumerate(zip((1, -1), GS.EYE_C)):
     lid = uv_sphere(f'lid{i}', GS.EYE_R * 1.07, 'face', sock, z_cut=-1e-4); lid.data.materials[0] = M['skin']
     # lash line + three flicks at the outer corner, built in lid space (edge = circle in z = 0, front = -y)
     R = GS.EYE_R * 1.085; pts = [(R * math.cos(t), -R * math.sin(t), .0) for t in np.linspace(.03, math.pi - .03, 14)]
-    rad = [.0016 + .0032 * max(0.0, math.sin(math.pi * k / 13)) ** .6 for k in range(14)]
+    rad = [.0022 + .0042 * max(0.0, math.sin(math.pi * k / 13)) ** .5 for k in range(14)]
     g = Grid([-R - .03, -R - .02, -.02], [R + .03, R + .02, .03], .0007)
     d = chain(g, [np.array(p, F) for p in pts], rad, .0015)
     for k in range(3):
@@ -141,6 +146,76 @@ def star():
     ob = bpy.data.objects.new('star', me); sc.collection.objects.link(ob); ob.parent = root; ob.location = (0, -.121, .445); ob.rotation_euler = (math.radians(-20), 0, 0)
     bev = ob.modifiers.new('bev', 'BEVEL'); bev.width = .0018; bev.segments = 3
 star()
+
+# ---------- skeleton ----------
+from mathutils import Quaternion
+HEAD_SCALE = 1.12
+headrig.scale = (HEAD_SCALE,) * 3; headrig.location = Vector(GS.HC) + Vector((0, 0, .175 * (HEAD_SCALE - 1)))
+arm = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', arm); sc.collection.objects.link(rig); rig.parent = root
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); EB = arm.edit_bones
+def bone(n, h, t, par=None, con=False):
+    b = EB.new(n); b.head, b.tail = Vector(h), Vector(t)
+    if par: b.parent = EB[par]; b.use_connect = con
+bone('hips', (0, 0, .27), (0, 0, .4)); bone('spine', (0, 0, .4), (0, 0, .5), 'hips', True); bone('head', (0, 0, .5), (0, 0, .7), 'spine', True)
+for s, sd in ((1, 'L'), (-1, 'R')):
+    S, E, W = (Vector(GS.S_[s].tolist()), Vector(GS.E_[s].tolist()), Vector(GS.W_[s].tolist()))
+    bone('upper.' + sd, S, E, 'spine'); bone('fore.' + sd, E, W, 'upper.' + sd, True); bone('hand.' + sd, W, W + (W - E).normalized() * .085, 'fore.' + sd, True)
+    Hp, K, A = (Vector(GS.HIP[s].tolist()), Vector(GS.KNEE[s].tolist()), Vector(GS.ANK[s].tolist()))
+    bone('thigh.' + sd, Hp, K, 'hips'); bone('shin.' + sd, K, A, 'thigh.' + sd, True)
+bpy.ops.object.mode_set(mode='OBJECT')
+def auto_weights(obs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+def seg_dist(P, a, b):
+    a, b = np.array(a), np.array(b); ab = b - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+def dist_weights(ob, scale=None, power=7.0, sleeve=False):
+    # smooth skin weights from distance to each bone segment (closest bones dominate, joints blend)
+    P = np.array([v.co for v in ob.data.vertices]); names = [b.name for b in arm.bones]
+    Dm = np.stack([seg_dist(P, arm.bones[n].head_local, arm.bones[n].tail_local) for n in names], 1)
+    W = 1 / np.maximum(Dm, .004) ** power
+    for n, k in (scale or {}).items(): W[:, names.index(n)] *= k
+    if sleeve:   # only the puffed sleeve follows the upper arm
+        m = np.clip((np.abs(P[:, 0]) - .085) / .05, 0, 1); m = m * m * (3 - 2 * m)
+        for n in ('upper.L', 'upper.R'): W[:, names.index(n)] *= m
+    keep = np.argsort(-W, 1)[:, :3]; mask = np.zeros_like(W, bool); np.put_along_axis(mask, keep, True, 1); W = np.where(mask, W, 0); W /= W.sum(1, keepdims=True)
+    for j, n in enumerate(names):
+        vg = ob.vertex_groups.new(name=n); idx = np.nonzero(W[:, j] > 1e-3)[0]
+        for i in idx: vg.add([int(i)], float(W[i, j]), 'REPLACE')
+    mw = ob.matrix_world.copy(); ob.parent = rig; ob.matrix_world = mw
+    mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = rig
+def hide_under_dress(ob):
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if .215 < f.calc_center_median().z < .47 and abs(f.calc_center_median().x) < .108], context='FACES')
+    bm.to_mesh(ob.data); bm.free()
+hide_under_dress(bpy.data.objects['body'])
+dist_weights(bpy.data.objects['body'])
+dist_weights(bpy.data.objects['dress'], {'thigh.L': .15, 'thigh.R': .15, 'shin.L': 0, 'shin.R': 0, 'fore.L': 0, 'fore.R': 0, 'hand.L': 0, 'hand.R': 0, 'head': .2}, 5.0, sleeve=True)
+bpy.context.view_layer.update()
+def bone_parent(ob, b):
+    mw = ob.matrix_world.copy(); ob.parent = rig; ob.parent_type = 'BONE'; ob.parent_bone = b; bpy.context.view_layer.update(); ob.matrix_world = mw
+for n, b in (('collar', 'spine'), ('star', 'spine'), ('shoe0', 'shin.L'), ('sock0', 'shin.L'), ('shoe1', 'shin.R'), ('sock1', 'shin.R')): bone_parent(bpy.data.objects[n], b)
+bone_parent(headrig, 'head')
+def aim(n, d, twist=0.0):
+    pb = rig.pose.bones[n]; bpy.context.view_layer.update(); d = Vector(d).normalized()
+    rest = pb.bone.matrix_local; rd = (pb.bone.tail_local - pb.bone.head_local).normalized()
+    R = rd.rotation_difference(d)
+    if twist: R = Quaternion(d, twist) @ R
+    M = (R.to_matrix() @ rest.to_3x3()).to_4x4(); M.translation = pb.head; pb.matrix = M; bpy.context.view_layer.update()
+POSES = {
+    'relaxed': [('upper.L', (.5, -.04, -.87)), ('fore.L', (.42, -.22, -.88)), ('hand.L', (.34, -.24, -.91)),
+                ('upper.R', (-.5, -.04, -.87)), ('fore.R', (-.42, -.22, -.88)), ('hand.R', (-.34, -.24, -.91))],
+    'wave': [('spine', (.04, -.02, 1)), ('head', (.2, -.05, 1), float(os.environ.get('HDT', .18))),
+             ('upper.L', (1, -.28, -.04)), ('fore.L', (.42, -.32, .85)), ('hand.L', (.3, -.3, .9), float(os.environ.get('HTW', 0))),
+             ('upper.R', (-.42, -.06, -.9)), ('fore.R', (-.3, -.32, -.9)), ('hand.R', (-.22, -.35, -.91))],
+    'cheer': [('head', (0, -.08, 1)), ('upper.L', (.6, -.15, .78)), ('fore.L', (.35, -.2, .91)), ('hand.L', (.25, -.2, .95)),
+              ('upper.R', (-.6, -.15, .78)), ('fore.R', (-.35, -.2, .91)), ('hand.R', (-.25, -.2, .95))],
+}
+def pose(name):
+    for pb in rig.pose.bones: pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
+    for item in POSES.get(name, []): aim(*item)
 
 # ---------- stage ----------
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = srgb('#cfe4ff'); bg.inputs['Strength'].default_value = .3
@@ -166,10 +241,10 @@ sc.view_settings.exposure = float(os.environ.get('EXPOSURE', -2.25))
 def set_view(v):
     for vis, objs in HEADS.items():
         for o in objs: o.hide_render = vis != v.get('vis', 'smile')
-    root.rotation_euler = (0, 0, math.radians(v.get('rot', 0)))
+    pose(v.get('pose', 'relaxed')); root.rotation_euler = (0, 0, math.radians(v.get('rot', 0)))
     lx, ly = v.get('look', [0, 0]); bl = v.get('blink', 0)
     for sock, ball, lid in EYES:
-        ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-1.02 + 2.45 * bl, 0, 0)
+        ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-1.12 + 2.55 * bl, 0, 0)
     cam.location = v['cam']; cam.rotation_euler = (Vector(v['target']) - Vector(v['cam'])).to_track_quat('-Z', 'Y').to_euler()
     c = cam.data
     if v.get('ortho'): c.type = 'ORTHO'; c.ortho_scale = v['ortho']

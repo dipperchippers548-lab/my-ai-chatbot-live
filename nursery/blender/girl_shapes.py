@@ -19,8 +19,8 @@ def on_cranium(theta, phi, off):
     r = 1 / np.sqrt(((d / CRAN_R) ** 2).sum())
     return CRAN_C + d * (r + off)
 
-EYE_C = [H(s * .072, -.134, -.008) for s in (1, -1)]
-EYE_R = .064; EYE_S = (1, .86, 1.1)
+EYE_C = [H(s * .07, -.13, -.014) for s in (1, -1)]
+EYE_R = .067; EYE_S = (1, .86, 1.15)
 MOUTH = H(0, -.171, -.099)
 
 # ---------- head ----------
@@ -89,23 +89,20 @@ def hair(step=.0024):
     g = Grid(HC - [.44, .26, .23], HC + [.44, .26, .32], step)
     cap = ellipsoid(g, CRAN_C + np.array([0, .004, .004], F), CRAN_R + .014)
     y = g.y - HC[1]
-    zc = np.interp(y, [-.25, -.13, -.075, -.03, .03, .08, .18], [.095, .088, .02, -.005, .03, .0, -.19]).astype(F)
-    d = smax(cap, (HC[2] + zc) - g.z, .016)
+    zc = np.interp(y, [-.25, -.15, -.09, -.03, .03, .08, .18], [.135, .128, .065, .012, .03, .0, -.19]).astype(F)
+    d = smax(cap, (HC[2] + zc) - g.z, .02)
     # soft rounded fringe, swept from a side part on her left
-    bangs = []
-    for u, wd, ph in zip([-1, -.55, -.1, .35, .8], [.03, .034, .035, .033, .029], [.5, .41, .37, .43, .52]):
-        root = on_cranium(.3 + u * .4, .98, -.006); mid = on_cranium(.13 + u * .66, .74, .011)
-        tip = on_cranium(-.06 + u * .86, ph, .004)
-        bangs.append(chain(g, [root, mid, tip], [wd * .7, wd, .006], .014))
-    d = smin(d, union(bangs, .007), .016)
+    swoop = chain(g, [on_cranium(.42, 1.05, -.008), on_cranium(.2, .82, .008), on_cranium(-.15, .65, .01), on_cranium(-.45, .55, .008), on_cranium(-.64, .44, .002)],
+                  [.024, .033, .034, .025, .007], .014)
+    d = smin(d, swoop, .034)
+    d = smax(d, -chain(g, [on_cranium(.36, .78, .016), on_cranium(.33, 1.05, .016), on_cranium(.25, 1.35, .016)], [.0025, .003, .0015]), .004)   # side part
     # shallow combing grooves from the crown toward each pigtail
     grooves = []
-    for s in (1, -1):
-        for k in range(5):
-            th = s * (.5 + k * .28)
-            pts = [on_cranium(th * .5, 1.2, .0155), on_cranium(th * .75, .95, .0145), on_cranium(th, .62, .013)]
-            grooves.append(chain(g, pts, [.0008, .0034, .0018]))
-    d = smax(d, -union(grooves, 0), .004)
+    for s in (1, -1):   # combed lines converging on each pigtail tie, from the front hairline and from the back
+        for k in range(7):
+            pts = [on_cranium(s * (2.95 - k * .2), -.15 + k * .1, .013), on_cranium(s * (2.2 - k * .08), .35 + k * .03, .0145), on_cranium(s * 1.62, .64, .013)]
+            grooves.append(chain(g, pts, [.001, .0034, .0016]))
+    d = smax(d, -union(grooves, 0), .007)
     # two puffy pigtails
     ties = []
     for s in (1, -1):
@@ -130,9 +127,9 @@ def tie(c, axis):
 def brows(step=.0011):
     out = []
     for s in (1, -1):
-        pts = [on_cranium(s * th, ph, .002) for th, ph in ((.2, .27), (.33, .315), (.47, .29))]
+        pts = [on_cranium(s * th, ph, .002) for th, ph in ((.15, .385), (.3, .418), (.46, .378))]
         g = Grid(np.min(pts, 0) - .02, np.max(pts, 0) + .02, step)
-        out.append(g.mesh(chain(g, pts, [.0052, .0068, .0036], .004)))
+        out.append(g.mesh(chain(g, pts, [.0052, .0085, .0048], .004)))
     return out
 
 # ---------- body ----------
@@ -161,7 +158,7 @@ def body(step=.0022):
                ellipsoid(g, (0, 0, .47), (.11, .085, .07))], .05)
     d = smin(d, round_cone(g, (0, .006, .47), (0, .012, .6), .053, .047), .03)
     for s in (1, -1):
-        arm = union([sphere(g, S_[s], .05), round_cone(g, S_[s], E_[s], .048, .041), round_cone(g, E_[s], W_[s], .041, .033)], .02)
+        arm = union([sphere(g, S_[s], .053), round_cone(g, S_[s], E_[s], .052, .045), round_cone(g, E_[s], W_[s], .045, .036)], .02)
         arm = smin(arm, hand(g, s), .012)
         leg = union([round_cone(g, HIP[s], KNEE[s], .066, .052), ellipsoid(g, KNEE[s] + [0, .01, -.045], (.049, .047, .05)),
                      round_cone(g, KNEE[s], ANK[s], .051, .037), round_cone(g, ANK[s], ANK[s] + [0, -.05, -.03], .036, .03)], .022)

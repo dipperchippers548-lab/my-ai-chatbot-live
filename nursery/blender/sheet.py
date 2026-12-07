@@ -3,12 +3,12 @@ import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 NPZ, OUT = sys.argv[1], sys.argv[2]; R = os.path.join(os.path.dirname(OUT), 'sheet_r')
 HC = [0, 0, .74]
-views = [{"name": "hero", "vis": "grin", "w": 900, "h": 1180, "cam": [1.05, -2.35, 1.05], "target": [0, 0, .55], "lens": 50, "rot": 0, "look": [6, 2]}]
+views = [{"name": "hero", "pose": "wave", "vis": "grin", "w": 900, "h": 1180, "cam": [0.75, -2.3, 0.95], "target": [0, 0, .58], "lens": 50, "rot": 0, "look": [6, 2]}]
 for n, rot in (("front", 0), ("q34", 35), ("side", 90), ("back", 180)):
-    views.append({"name": n, "vis": "smile", "w": 330, "h": 600, "rot": rot, "cam": [0, -6, .55], "target": [0, 0, .55], "ortho": 1.18})
+    views.append({"name": n, "vis": "smile", "w": 330, "h": 600, "rot": rot, "cam": [0, -6, .57], "target": [0, 0, .57], "ortho": 1.22})
 faces = [("Smile", {"vis": "smile"}), ("Big happy", {"vis": "grin"}), ('Singing "ah"', {"vis": "ah"}), ('Singing "oo"', {"vis": "oo"}), ("Blink", {"vis": "smile", "blink": 1})]
 for i, (lab, f) in enumerate(faces):
-    views.append({"name": f"face{i}", "w": 330, "h": 330, "rot": 8, "cam": [0.12, -1.5, .78], "target": [0, 0, .73], "lens": 85, **f})
+    views.append({"name": f"face{i}", "w": 330, "h": 330, "rot": 8, "cam": [0.12, -1.5, .8], "target": [0, 0, .765], "lens": 80, **f})
 if not os.environ.get('SKIP'):
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'girl_scene.py'), NPZ, R, json.dumps(views)], check=True, stdout=subprocess.DEVNULL)
 W, H = 2400, 1400; img = Image.new('RGB', (W, H)); d = ImageDraw.Draw(img)
@@ -23,7 +23,7 @@ def card(x, y, w, h, fill, label=None):
     if label: d.text((x + 20, y + 14), label, fill=(91, 107, 134), font=font(24))
 def put(name, x, y):
     im = Image.open(os.path.join(R, name + '.png')); img.paste(im, (x, y), im)
-d.text((60, 36), "Main character  -  draft 2", fill=(255, 79, 99), font=font(52))
+d.text((60, 36), "Main character  -  draft 3", fill=(255, 79, 99), font=font(52))
 card(40, 120, 900, 1240, (214, 236, 255)); put('hero', 40, 150)
 for i, (n, lab) in enumerate((("front", "Front"), ("q34", "3/4"), ("side", "Side"), ("back", "Back"))):
     x = 980 + i * 350; card(x, 120, 330, 640, (255, 255, 255), lab); put(n, x, 160)
