@@ -1,0 +1,180 @@
+"""Build the lead girl in Blender from build/girl.npz (materials, eyes, lids, lashes, star) and render views.
+python3 girl_scene.py NPZ OUTDIR 'JSON list of views'
+view: {name, kind: body|face, rot (deg), vis (mouth shape), blink, look:[x,y], w, h, cam:[x,y,z], target:[x,y,z], lens}"""
+import sys, json, math, os
+import numpy as np, bpy, bmesh
+from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(__file__))
+from sdf import Grid, chain, F
+import girl_shapes as GS
+
+NPZ, OUT = sys.argv[1], sys.argv[2]; VIEWS = json.loads(sys.argv[3]); SAMPLES = int(os.environ.get('SAMPLES', 96))
+os.makedirs(OUT, exist_ok=True)
+D = np.load(NPZ)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+
+def srgb(h):
+    h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return [(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4) for x in c] + [1]
+
+# ---------- materials ----------
+def principled(name, color, **kw):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = srgb(color) if isinstance(color, str) else color
+    for k, v in kw.items(): b.inputs[k].default_value = v
+    return m, b
+def skin_mat(blush=False):
+    m, b = principled('skin' + ('_face' if blush else ''), '#f6c19c', Roughness=.47, **{'Subsurface Weight': .35, 'Subsurface Scale': .012, 'Coat Weight': .08, 'Coat Roughness': .4, 'Sheen Weight': .25})
+    b.inputs['Subsurface Radius'].default_value = (1, .35, .2)
+    if blush:   # rosy cheeks + slightly pink nose tip, from object-space distance
+        nt = m.node_tree; N = nt.nodes; L = nt.links
+        tc = N.new('ShaderNodeTexCoord'); acc = None
+        for c, r, amt in (((.098, -.155, -.062), .075, .7), ((-.098, -.155, -.062), .075, .7), ((0, -.215, -.047), .03, .3)):
+            dist = N.new('ShaderNodeVectorMath'); dist.operation = 'DISTANCE'; L.new(tc.outputs['Object'], dist.inputs[0]); dist.inputs[1].default_value = c
+            mr = N.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = r; mr.inputs['From Max'].default_value = 0; mr.inputs['To Max'].default_value = amt
+            L.new(dist.outputs['Value'], mr.inputs['Value'])
+            if acc is None: acc = mr.outputs['Result']
+            else: mx = N.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; L.new(acc, mx.inputs[0]); L.new(mr.outputs['Result'], mx.inputs[1]); acc = mx.outputs[0]
+        mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(acc, mix.inputs['Factor']); mix.inputs['A'].default_value = srgb('#f6c19c'); mix.inputs['B'].default_value = srgb('#ff8c8c')
+        L.new(mix.outputs['Result'], b.inputs['Base Color'])
+    return m
+def hair_mat():
+    m, b = principled('hair', '#8a4626', Roughness=.42, **{'Coat Weight': .22, 'Coat Roughness': .22, 'Sheen Weight': .3})
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (220, 220, 14); L.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 3; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = .35; ramp.color_ramp.elements[0].color = srgb('#7a3b1c'); ramp.color_ramp.elements[1].position = .7; ramp.color_ramp.elements[1].color = srgb('#8c4a26')
+    L.new(nz.outputs['Fac'], ramp.inputs['Fac']); L.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    return m
+def eye_mat():
+    m, b = principled('eye', '#ffffff', Roughness=.03, IOR=1.38)
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    tc = N.new('ShaderNodeTexCoord'); nrm = N.new('ShaderNodeVectorMath'); nrm.operation = 'NORMALIZE'; L.new(tc.outputs['Object'], nrm.inputs[0])
+    sep = N.new('ShaderNodeSeparateXYZ'); L.new(nrm.outputs['Vector'], sep.inputs[0])
+    comb = N.new('ShaderNodeCombineXYZ'); L.new(sep.outputs['X'], comb.inputs['X']); L.new(sep.outputs['Z'], comb.inputs['Z'])
+    ln = N.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L.new(comb.outputs['Vector'], ln.inputs[0])
+    back = N.new('ShaderNodeMath'); back.operation = 'GREATER_THAN'; L.new(sep.outputs['Y'], back.inputs[0]); back.inputs[1].default_value = 0
+    dd = N.new('ShaderNodeMath'); dd.operation = 'MAXIMUM'; L.new(ln.outputs['Value'], dd.inputs[0]); L.new(back.outputs[0], dd.inputs[1])
+    ramp = N.new('ShaderNodeValToRGB'); E = ramp.color_ramp.elements; ramp.color_ramp.interpolation = 'EASE'
+    stops = [(0, '#070302'), (.33, '#0a0402'), (.36, '#4a2410'), (.52, '#7a4520'), (.635, '#5a2c10'), (.675, '#2a1206'), (.70, '#fdfdfd'), (1, '#f4f4f4')]
+    E[0].position, E[0].color = stops[0][0], srgb(stops[0][1]); E[1].position, E[1].color = stops[-1][0], srgb(stops[-1][1])
+    for p, c in stops[1:-1]: e = E.new(p); e.color = srgb(c)
+    L.new(dd.outputs[0], ramp.inputs['Fac'])
+    # warm amber glow in the lower iris
+    lo = N.new('ShaderNodeMapRange'); lo.interpolation_type = 'SMOOTHSTEP'; lo.inputs['From Min'].default_value = -.1; lo.inputs['From Max'].default_value = -.55; L.new(sep.outputs['Z'], lo.inputs['Value'])
+    band = N.new('ShaderNodeMapRange'); band.interpolation_type = 'SMOOTHSTEP'; band.inputs['From Min'].default_value = .66; band.inputs['From Max'].default_value = .56; L.new(dd.outputs[0], band.inputs['Value'])
+    band2 = N.new('ShaderNodeMapRange'); band2.interpolation_type = 'SMOOTHSTEP'; band2.inputs['From Min'].default_value = .33; band2.inputs['From Max'].default_value = .39; L.new(dd.outputs[0], band2.inputs['Value'])
+    mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(lo.outputs['Result'], mul.inputs[0]); L.new(band.outputs['Result'], mul.inputs[1])
+    mul2 = N.new('ShaderNodeMath'); mul2.operation = 'MULTIPLY'; L.new(mul.outputs[0], mul2.inputs[0]); L.new(band2.outputs['Result'], mul2.inputs[1])
+    mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'SCREEN'; L.new(mul2.outputs[0], mix.inputs['Factor']); L.new(ramp.outputs['Color'], mix.inputs['A']); mix.inputs['B'].default_value = srgb('#e0a04c')
+    L.new(mix.outputs['Result'], b.inputs['Base Color'])
+    return m
+
+M = {
+    'skin': skin_mat(), 'face': skin_mat(True), 'hair': hair_mat(), 'eye': eye_mat(),
+    'mouth': principled('mouth', '#6e1424', Roughness=.45)[0],
+    'lip': principled('lip', '#f2948a', Roughness=.38, **{'Subsurface Weight': .3, 'Subsurface Scale': .01})[0],
+    'tongue': principled('tongue', '#f27588', Roughness=.38, **{'Subsurface Weight': .3, 'Subsurface Scale': .005})[0],
+    'teeth': principled('teeth', '#fffaf2', Roughness=.22, **{'Coat Weight': .4})[0],
+    'dress': principled('dress', '#ff4f63', Roughness=.72, **{'Sheen Weight': .7, 'Sheen Roughness': .4})[0],
+    'white': principled('white', '#fbfbf8', Roughness=.65, **{'Sheen Weight': .5})[0],
+    'shoe': principled('shoe', '#ff3d54', Roughness=.2, **{'Coat Weight': .7, 'Coat Roughness': .05})[0],
+    'yellow': principled('yellow', '#ffc928', Roughness=.25, **{'Coat Weight': .6, 'Coat Roughness': .05})[0],
+    'lash': principled('lash', '#2e170b', Roughness=.5)[0],
+}
+
+# ---------- objects ----------
+root = bpy.data.objects.new('girl', None); sc.collection.objects.link(root)
+headrig = bpy.data.objects.new('head', None); sc.collection.objects.link(headrig); headrig.parent = root; headrig.location = GS.HC
+def mk(name, v, f, mats, parent=root, origin=(0, 0, 0), matid=None):
+    me = bpy.data.meshes.new(name); v = np.asarray(v, np.float64) - np.asarray(origin)
+    me.from_pydata(v.tolist(), [], np.asarray(f).tolist()); me.update()
+    for m in mats: me.materials.append(M[m])
+    if matid is not None: me.polygons.foreach_set('material_index', matid.astype(np.int32))
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.parent = parent; ob.location = origin if parent is root else (0, 0, 0)
+    if parent is not root: ob.location = Vector(origin) - Vector(GS.HC)
+    return ob
+def part(name, mats, parent=root, origin=(0, 0, 0), m=False):
+    return mk(name, D[name + ':v'], D[name + ':f'], mats, parent, origin, D[name + ':m'] if m else None)
+
+for n, mt in (('body', 'skin'), ('dress', 'dress'), ('collar', 'white'), ('shoe0', 'shoe'), ('shoe1', 'shoe'), ('sock0', 'white'), ('sock1', 'white')): part(n, [mt])
+HEADS = {}
+for vis in GS.VISEMES:
+    objs = [part('head_' + vis, ['face', 'mouth', 'lip'], headrig, GS.HC, m=True)]
+    for k, mt in (('teeth', 'teeth'), ('tongue', 'tongue')):
+        if f'{k}_{vis}:v' in D: objs.append(part(f'{k}_{vis}', [mt], headrig, GS.HC))
+    HEADS[vis] = objs
+part('hair', ['hair'], headrig, GS.HC)
+for i in range(2): part(f'tie{i}', ['yellow'], headrig, GS.HC); part(f'brow{i}', ['lash'], headrig, GS.HC)
+
+# eyes: socket empty (scaled) -> ball (look) + lid (blink) with lash line
+def uv_sphere(name, r, mat, parent, z_cut=None, seg=64, rings=40):
+    me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=r)
+    if z_cut is not None: bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < z_cut], context='VERTS')
+    bm.to_mesh(me); bm.free(); me.materials.append(M[mat]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.parent = parent; return ob
+EYES = []
+for i, (s, c) in enumerate(zip((1, -1), GS.EYE_C)):
+    sock = bpy.data.objects.new(f'eye{i}', None); sc.collection.objects.link(sock); sock.parent = headrig; sock.location = Vector(c) - Vector(GS.HC); sock.scale = GS.EYE_S
+    ball = uv_sphere(f'ball{i}', GS.EYE_R, 'eye', sock)
+    lid = uv_sphere(f'lid{i}', GS.EYE_R * 1.07, 'face', sock, z_cut=-1e-4); lid.data.materials[0] = M['skin']
+    # lash line + three flicks at the outer corner, built in lid space (edge = circle in z = 0, front = -y)
+    R = GS.EYE_R * 1.085; pts = [(R * math.cos(t), -R * math.sin(t), .0) for t in np.linspace(.03, math.pi - .03, 14)]
+    rad = [.0016 + .0032 * max(0.0, math.sin(math.pi * k / 13)) ** .6 for k in range(14)]
+    g = Grid([-R - .03, -R - .02, -.02], [R + .03, R + .02, .03], .0007)
+    d = chain(g, [np.array(p, F) for p in pts], rad, .0015)
+    for k in range(3):
+        t = (.12 + k * .2) if s > 0 else (math.pi - .12 - k * .2); a0 = np.array([R * math.cos(t), -R * math.sin(t), 0], F)
+        dirv = np.array([math.cos(t) * .9 * (1), -math.sin(t) * .5, .55 + k * .15], F); dirv /= np.linalg.norm(dirv)
+        d = np.minimum(d, chain(g, [a0, a0 + dirv * (.011 - k * .002)], [.0022, .0006]))
+    v, f = g.mesh(d); lash = mk(f'lash{i}', v, f, ['lash'], lid); lash.location = (0, 0, 0)
+    EYES.append((sock, ball, lid))
+# star on the chest
+def star():
+    me = bpy.data.meshes.new('star'); bm = bmesh.new(); vs = []
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5; r = .025 if k % 2 == 0 else .011; vs.append(bm.verts.new((r * math.cos(a), 0, r * math.sin(a))))
+    fc = bm.faces.new(vs); ex = bmesh.ops.extrude_face_region(bm, geom=[fc]); bmesh.ops.translate(bm, vec=(0, -.004, 0), verts=[v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)])
+    bm.to_mesh(me); bm.free(); me.materials.append(M['yellow'])
+    ob = bpy.data.objects.new('star', me); sc.collection.objects.link(ob); ob.parent = root; ob.location = (0, -.121, .445); ob.rotation_euler = (math.radians(-20), 0, 0)
+    bev = ob.modifiers.new('bev', 'BEVEL'); bev.width = .0018; bev.segments = 3
+star()
+
+# ---------- stage ----------
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = srgb('#cfe4ff'); bg.inputs['Strength'].default_value = .3
+floor = bpy.data.objects.new('floor', bpy.data.meshes.new('floor')); sc.collection.objects.link(floor)
+bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=4); bm.to_mesh(floor.data); bm.free(); floor.is_shadow_catcher = True
+def light(name, kind, loc, power, size, color='#ffffff', target=(0, 0, .6)):
+    L = bpy.data.lights.new(name, kind); L.energy = power; L.color = srgb(color)[:3]
+    if kind == 'AREA': L.shape = 'DISK'; L.size = size
+    ob = bpy.data.objects.new(name, L); sc.collection.objects.link(ob); ob.location = loc
+    ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return ob
+light('key', 'AREA', (-1.7, -2.3, 2.3), 520, 2.2, '#fff3e4')
+light('fill', 'AREA', (2.2, -2.0, 1.1), 230, 2.5, '#e3eeff')
+light('rim', 'AREA', (1.3, 2.4, 2.2), 380, 1.5, '#fff2df')
+light('top', 'AREA', (0, -.4, 3.0), 120, 2.5, '#ffffff', (0, 0, .5))
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+
+r = sc.render; r.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .02
+sc.cycles.use_denoising = True; r.film_transparent = True; sc.cycles.max_bounces = 6; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 2
+r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
+sc.view_settings.view_transform = os.environ.get('VIEW', 'Standard')
+sc.view_settings.exposure = float(os.environ.get('EXPOSURE', -2.25))
+
+def set_view(v):
+    for vis, objs in HEADS.items():
+        for o in objs: o.hide_render = vis != v.get('vis', 'smile')
+    root.rotation_euler = (0, 0, math.radians(v.get('rot', 0)))
+    lx, ly = v.get('look', [0, 0]); bl = v.get('blink', 0)
+    for sock, ball, lid in EYES:
+        ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-1.02 + 2.45 * bl, 0, 0)
+    cam.location = v['cam']; cam.rotation_euler = (Vector(v['target']) - Vector(v['cam'])).to_track_quat('-Z', 'Y').to_euler()
+    c = cam.data
+    if v.get('ortho'): c.type = 'ORTHO'; c.ortho_scale = v['ortho']
+    else: c.type = 'PERSP'; c.lens = v.get('lens', 85)
+    r.resolution_x, r.resolution_y = v['w'], v['h']; r.resolution_percentage = 100
+for v in VIEWS:
+    set_view(v); r.filepath = os.path.join(OUT, v['name'] + '.png'); bpy.ops.render.render(write_still=True); print('RENDERED', v['name'], flush=True)
+if os.environ.get('SAVE_BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE_BLEND'])
