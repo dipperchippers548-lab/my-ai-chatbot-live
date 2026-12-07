@@ -16,60 +16,72 @@ function lowpoly(g, amt = .03, seed = 1) { amt *= .3; const p = g.attributes.pos
 
 // ---------- FACE (drawn on a canvas, swapped per expression) ----------
 const FACES = {};
-function faceTex(e) { if (FACES[e]) return FACES[e]; return FACES[e] = ctex(256, 256, (g, w, h) => {
-  const eye = (x, y, sx, sy, look = 0) => { g.fillStyle = '#16121a'; g.beginPath(); g.ellipse(x, y, sx, sy, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - sx * .3 + look, y - sy * .45, sx * .32, 0, 7); g.fill(); };
-  const brow = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#3a2216'; g.fillRect(-24, -6, 48, 12); g.restore(); };
-  g.lineCap = 'round'; g.strokeStyle = '#16121a'; g.lineWidth = 9;
-  const E = { calm: [17, 22, 0, .0], shock: [16, 32, 0, -.3], worried: [15, 20, 0, .35], tired: [18, 10, 0, -.15], mad: [16, 18, 0, -.45], happy: [17, 22, 0, -.1] }[e] || [17, 22, 0, 0];
-  if (e === 'happy') { g.beginPath(); g.arc(88, 120, 18, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(168, 120, 18, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-  else { eye(88, 118, E[0], E[1]); eye(168, 118, E[0], E[1]); if (e === 'tired') { g.fillStyle = '#e8a87a'; g.fillRect(60, 96, 136, 20); } }
-  const ba = E[3]; brow(88, e === 'shock' ? 70 : 82, ba); brow(168, e === 'shock' ? 70 : 82, -ba);
-  g.fillStyle = '#16121a';
-  if (e === 'shock') { g.beginPath(); g.ellipse(128, 188, 16, 22, 0, 0, 7); g.fill(); }
-  else if (e === 'worried') { g.beginPath(); g.moveTo(104, 190); g.quadraticCurveTo(128, 176, 152, 190); g.stroke(); }
-  else if (e === 'happy') { g.beginPath(); g.moveTo(98, 172); g.quadraticCurveTo(128, 210, 158, 172); g.closePath(); g.fill(); }
-  else if (e === 'mad') { g.beginPath(); g.moveTo(106, 192); g.lineTo(150, 186); g.stroke(); }
-  else { g.beginPath(); g.moveTo(110, 186); g.lineTo(146, 186); g.stroke(); }
-  g.fillStyle = 'rgba(255,120,110,.35)'; g.beginPath(); g.arc(58, 160, 14, 0, 7); g.arc(198, 160, 14, 0, 7); g.fill(); }); }
+function faceTex(e) { if (FACES[e]) return FACES[e]; return FACES[e] = semiFace(e); }
+// Semi-style face: small square black eyes, thick straight brows, tiny mouth
+function semiFace(e) { return ctex(256, 256, (g, w, h) => {
+  const ink = '#16121a', br = '#3a2418'; g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = 8;
+  const eye = (x, y, ww = 20, hh = 26) => { g.fillStyle = ink; g.fillRect(x - ww / 2, y - hh / 2, ww, hh); };
+  const brow = (x, y, a, len = 46) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = br; g.fillRect(-len / 2, -7, len, 14); g.restore(); };
+  const B = { calm: 0, shock: -.15, worried: .35, tired: -.1, mad: -.45, happy: -.08, smug: -.25, scream: -.5, puff: -.4, madopen: -.45, ko: 0, ahh: .2, choo: -.3 }[e.replace('talk', '')] ?? 0;
+  const by = e.startsWith('shock') || e === 'scream' ? 66 : 80;
+  brow(90, by, B); brow(166, by, -B);
+  if (e === 'happy' || e === 'happytalk') { g.beginPath(); g.moveTo(76, 120); g.lineTo(104, 120); g.moveTo(152, 120); g.lineTo(180, 120); g.stroke(); }
+  else if (e === 'ko') { for (const x of [90, 166]) { g.beginPath(); g.moveTo(x - 12, 106); g.lineTo(x + 12, 130); g.moveTo(x + 12, 106); g.lineTo(x - 12, 130); g.stroke(); } }
+  else if (e === 'tired' || e === 'tiredtalk' || e === 'blink') { g.beginPath(); g.moveTo(78, 120); g.lineTo(102, 120); g.moveTo(154, 120); g.lineTo(178, 120); g.stroke(); }
+  else if (e.startsWith('smug')) { eye(90, 122, 20, 14); eye(166, 122, 20, 14); }
+  else if (e === 'puff' || e === 'choo') { g.beginPath(); g.moveTo(76, 112); g.lineTo(104, 126); g.moveTo(180, 112); g.lineTo(152, 126); g.stroke(); }
+  else if (e.startsWith('shock') || e === 'scream') { eye(90, 118, 22, 32); eye(166, 118, 22, 32); }
+  else eye(90, 118);
+  g.fillStyle = ink;
+  const talk = e.endsWith('talk'), m = e.replace('talk', '');
+  if (m === 'shock' || m === 'ahh') { g.beginPath(); g.ellipse(128, 196, 12, 16, 0, 0, 7); g.fill(); }
+  else if (m === 'scream' || m === 'madopen' || m === 'choo') { g.beginPath(); g.ellipse(128, 196, 24, 20, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(108, 180, 40, 8); }
+  else if (m === 'happy') { g.fillStyle = '#fff'; g.fillRect(96, 180, 64, 20); g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(96, 180, 64, 20); g.beginPath(); g.moveTo(128, 180); g.lineTo(128, 200); g.stroke(); }
+  else if (m === 'smug') { g.beginPath(); g.moveTo(108, 196); g.quadraticCurveTo(136, 206, 156, 186); g.stroke(); }
+  else if (m === 'worried') { g.beginPath(); g.moveTo(110, 200); g.quadraticCurveTo(128, 190, 146, 200); g.stroke(); }
+  else if (m === 'puff') { g.beginPath(); g.ellipse(128, 194, 8, 6, 0, 0, 7); g.fill(); }
+  else if (m === 'ko') { g.beginPath(); g.moveTo(110, 196); g.lineTo(146, 196); g.stroke(); }
+  else { g.beginPath(); g.moveTo(114, 196); g.lineTo(142, 196); g.stroke(); }
+  if (talk) { g.fillStyle = ink; g.beginPath(); g.ellipse(128, 198, 14, 10, 0, 0, 7); g.fill(); } }); }
 
 // ---------- CHARACTER: chunky low-poly "kid" (big head, tapered hoodie, big sneakers) ----------
 const DALE = { skin: 0xf0b48a, hair: 0xd8632a, top: 0xf2b630, top2: 0xd8962a, pants: 0x3f7a4a, shoe: 0xe8423a, sole: 0xf4f4f0, sock: 0xf4f4f0, kind: 'hoodie' };
 const MOM = { skin: 0xc98a64, hair: 0x2a1a14, top: 0x8a5ac8, top2: 0x6a40a8, pants: 0x2a2a44, shoe: 0x2a2a34, sole: 0xe8e0d8, sock: 0x2a2a44, kind: 'cardigan', bun: true, lashes: true };
+// ---------- CHARACTER: Semi-style proportions (tall body, long limbs, small angular head), smooth shading ----------
+const HEAD_S = .5;   // head is built in the old big-head coordinates, then scaled down, so every helper offset still lines up
 function person(o) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  // legs (short pants + skinny legs + chunky shoes)
-  const legs = [-1, 1].map(s => { const L = new THREE.Group(); L.position.set(s * .13, .62, 0); body.add(L);
-    L.add(at(mesh(lowpoly(new THREE.CylinderGeometry(.11, .1, .3, 6), .02, 3 + s), o.pants), 0, -.12, 0));
-    const K = new THREE.Group(); K.position.y = -.26; L.add(K); L.userData.knee = K;                          // knee joint
-    K.add(at(mesh(new THREE.CylinderGeometry(.055, .055, .26, 5), o.kind === 'cardigan' ? o.pants : o.skin), 0, -.12, 0));
-    if (o.kind !== 'cardigan') K.add(at(mesh(new THREE.CylinderGeometry(.065, .065, .1, 6), o.sock), 0, -.21, 0));
-    const sh = new THREE.Group(); sh.position.set(0, -.29, .05); K.add(sh); sh.add(at(mesh(lowpoly(new THREE.BoxGeometry(.19, .1, .32, 2, 1, 2), .03, 7 + s), o.shoe), 0, .03, 0)); sh.add(at(mesh(new THREE.BoxGeometry(.2, .04, .33), o.sole), 0, -.03, 0)); return L; });
-  // torso: tapered, low-poly
-  const torso = new THREE.Group(); torso.position.y = .62; body.add(torso);
-  torso.add(at(mesh(lowpoly(new THREE.CylinderGeometry(.21, .27, .6, 7, 2), .035, 11), o.top), 0, .3, 0));
-  if (o.kind === 'hoodie') { torso.add(at(mesh(new THREE.BoxGeometry(.26, .12, .05), o.top2), 0, .2, .245)); const hood = mesh(lowpoly(new THREE.TorusGeometry(.17, .06, 5, 9), .02, 5), o.top2); hood.rotation.x = Math.PI / 2 + .3; hood.position.set(0, .6, -.04); torso.add(hood);
-    for (const s of [-1, 1]) torso.add(at(mesh(new THREE.CylinderGeometry(.01, .01, .16, 4), 0xf4f4f0), s * .05, .5, .2)); }
-  else { torso.add(at(mesh(new THREE.BoxGeometry(.06, .55, .05), 0xf4ead8), 0, .3, .235)); }
-  // arms (shoulder pivot, low-poly sleeve, mitten hand)
-  const arms = [-1, 1].map(s => { const A = new THREE.Group(); A.position.set(s * .27, .52, 0); torso.add(A);
-    A.add(at(mesh(lowpoly(new THREE.CylinderGeometry(.075, .07, .23, 6), .02, 13 + s), o.top), 0, -.1, 0));
-    const E = new THREE.Group(); E.position.y = -.21; A.add(E); A.userData.elbow = E;                                // elbow joint
-    E.add(at(mesh(lowpoly(new THREE.CylinderGeometry(.07, .064, .22, 6), .02, 15 + s), o.top), 0, -.1, 0));
-    const hand = at(mesh(lowpoly(new THREE.IcosahedronGeometry(.075, 0), .015, 17 + s), o.skin), 0, -.24, 0); E.add(hand); A.rotation.z = s * .12; A.userData.hand = hand; return A; });
-  // head: big, low-poly, slightly squashed
-  const head = new THREE.Group(); head.position.y = .66; torso.add(head);
-  head.add(at(mesh(new THREE.CylinderGeometry(.07, .08, .08, 6), o.skin), 0, 0, 0));
-  const skull = mesh(new THREE.IcosahedronGeometry(.3, 4), o.skin); skull.scale.set(1, .93, .92); skull.position.y = .27; head.add(skull);
-  for (const s of [-1, 1]) head.add(at(mesh(new THREE.IcosahedronGeometry(.06, 0), o.skin), s * .29, .27, 0));
-  head.add(at(mesh(new THREE.IcosahedronGeometry(.045, 0), o.skin), 0, .24, .29));                           // nose
+  const legs = [-1, 1].map(s => { const L = new THREE.Group(); L.position.set(s * .1, .9, 0); body.add(L);
+    L.add(at(mesh(new THREE.CylinderGeometry(.085, .075, .44, 8), o.pants), 0, -.2, 0));
+    const K = new THREE.Group(); K.position.y = -.42; L.add(K); L.userData.knee = K;
+    K.add(at(mesh(new THREE.CylinderGeometry(.072, .062, .42, 8), o.kind === 'shorts' ? o.skin : o.pants), 0, -.2, 0));
+    const sh = new THREE.Group(); sh.position.set(0, -.43, .04); K.add(sh); sh.add(at(mesh(new THREE.BoxGeometry(.13, .08, .27), o.shoe), 0, .02, 0)); sh.add(at(mesh(new THREE.BoxGeometry(.135, .03, .28), o.sole), 0, -.03, 0)); return L; });
+  const torso = new THREE.Group(); torso.position.y = .9; body.add(torso);
+  const tg = new THREE.CylinderGeometry(.2, .17, .62, 10); const chest = mesh(tg, o.top); chest.scale.z = .72; chest.position.y = .31; torso.add(chest);
+  const sho = mesh(new THREE.SphereGeometry(.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), o.top); sho.scale.set(1, .3, .72); sho.position.y = .62; torso.add(sho);
+  if (o.kind === 'hoodie') { torso.add(at(mesh(new THREE.BoxGeometry(.2, .1, .04), o.top2), 0, .18, .135)); const hood = mesh(new THREE.TorusGeometry(.1, .04, 6, 12), o.top2); hood.rotation.x = Math.PI / 2 + .3; hood.position.set(0, .66, -.04); torso.add(hood);
+    for (const s of [-1, 1]) torso.add(at(mesh(new THREE.CylinderGeometry(.008, .008, .13, 4), 0xf4f4f0), s * .04, .5, .14)); }
+  if (o.kind === 'cardigan') torso.add(at(mesh(new THREE.BoxGeometry(.04, .55, .03), 0xf4ead8), 0, .3, .13));
+  const longSleeve = o.kind === 'hoodie' || o.kind === 'cardigan' || o.sleeves;
+  const arms = [-1, 1].map(s => { const A = new THREE.Group(); A.position.set(s * .25, .56, 0); torso.add(A);
+    A.add(at(mesh(new THREE.CylinderGeometry(.062, .055, .32, 8), o.top), 0, -.14, 0));
+    const E = new THREE.Group(); E.position.y = -.3; A.add(E); A.userData.elbow = E;
+    E.add(at(mesh(new THREE.CylinderGeometry(.052, .045, .28, 8), longSleeve ? o.top : o.skin), 0, -.13, 0));
+    const hand = mesh(new THREE.SphereGeometry(.052, 10, 8), o.skin); hand.scale.set(.8, 1.1, .7); hand.position.y = -.3; E.add(hand); A.rotation.z = s * .08; A.userData.hand = hand; return A; });
+  const head = new THREE.Group(); head.position.y = .62; head.scale.setScalar(HEAD_S); torso.add(head);
+  head.add(at(mesh(new THREE.CylinderGeometry(.1, .11, .14, 8), o.skin), 0, 0, 0));
+  // angular head: a few flat planes, but smooth-shaded
+  const sg = new THREE.SphereGeometry(.3, 14, 10); const skull = mesh(sg, o.skin); skull.scale.set(.88, 1.12, .92); skull.position.y = .29; head.add(skull);
+    for (const s of [-1, 1]) head.add(at(mesh(new THREE.SphereGeometry(.055, 6, 5), o.skin), s * .26, .27, 0));
+  const nose = mesh(new THREE.IcosahedronGeometry(.045, 0), o.skin); nose.scale.set(.8, 1.3, 1); nose.position.set(0, .24, .29); head.add(nose);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: faceTex('calm'), transparent: true })); face.position.set(0, .28, .272); head.add(face);
-  // hair
-  if (o.kind === 'hoodie') { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, c = mesh(lowpoly(new THREE.ConeGeometry(.09, .2, 4), .02, 30 + i), o.hair); c.position.set(Math.cos(a) * .15, .5, Math.sin(a) * .13 - .03); c.rotation.set(Math.sin(a) * .9, 0, -Math.cos(a) * .9); head.add(c); }
-    head.add(at(mesh(lowpoly(new THREE.IcosahedronGeometry(.25, 1), .03, 44), o.hair), 0, .41, -.05)); head.children.at(-1).scale.set(1.08, .55, 1.0);
-    const tuft = mesh(new THREE.ConeGeometry(.06, .22, 4), o.hair); tuft.position.set(.03, .62, .02); tuft.rotation.z = -.4; head.add(tuft); }
-  else { const cap = mesh(lowpoly(new THREE.IcosahedronGeometry(.31, 1), .02, 50), o.hair); cap.scale.set(1.02, .7, 1.0); cap.position.set(0, .4, -.05); head.add(cap); if (o.bun) head.add(at(mesh(lowpoly(new THREE.IcosahedronGeometry(.13, 0), .02, 51), o.hair), 0, .66, -.12));
-    for (const s of [-1, 1]) head.add(at(mesh(new THREE.BoxGeometry(.1, .3, .2), o.hair), s * .27, .25, -.08)); }
-  head.traverse(m => { if (m.isMesh && m.material.color && m.material.color.getHex() === o.hair && m.material.isMeshStandardMaterial) { m.material.roughness = .22; m.material.metalness = .05; } });   // glossy hair
+  if (o.kind === 'hoodie') { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, c = mesh(new THREE.ConeGeometry(.09, .22, 5), o.hair); c.position.set(Math.cos(a) * .15, .58, Math.sin(a) * .13 - .03); c.rotation.set(Math.sin(a) * .7, 0, -Math.cos(a) * .7); head.add(c); }
+    const top = mesh(new THREE.SphereGeometry(.26, 10, 6), o.hair); top.scale.set(1.0, .5, 1.0); top.position.set(0, .52, -.04); head.add(top);
+    const tuft = mesh(new THREE.ConeGeometry(.07, .26, 5), o.hair); tuft.position.set(.03, .74, .02); tuft.rotation.z = -.4; head.add(tuft); }
+  else { const cap = mesh(new THREE.SphereGeometry(.28, 10, 6, 0, Math.PI * 2, 0, Math.PI * .55), o.hair); cap.scale.set(.95, .75, .98); cap.position.set(0, .43, -.03); head.add(cap);
+    const fr = mesh(new THREE.BoxGeometry(.44, .08, .1), o.hair); fr.position.set(0, .5, .2); fr.rotation.x = -.3; head.add(fr);
+    if (o.bun) head.add(at(mesh(new THREE.SphereGeometry(.12, 8, 6), o.hair), 0, .66, -.12));
+    if (o.lashes) for (const s of [-1, 1]) head.add(at(mesh(new THREE.BoxGeometry(.08, .32, .22), o.hair), s * .25, .32, -.08)); }
   root.userData = { body, torso, arms, legs, head, face, seed: Math.random() * 10 };
   root.setFace = e => { root.userData.faceKey = e; face.material.map = faceTex(e); };
   return root;
