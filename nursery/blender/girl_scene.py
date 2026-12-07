@@ -25,7 +25,7 @@ def principled(name, color, **kw):
     for k, v in kw.items(): b.inputs[k].default_value = v
     return m, b
 def skin_mat(blush=False):
-    m, b = principled('skin' + ('_face' if blush else ''), '#fcc4a2', Roughness=.4, **{'Subsurface Weight': .35, 'Subsurface Scale': .012, 'Coat Weight': .14, 'Coat Roughness': .3, 'Sheen Weight': .25})
+    m, b = principled('skin' + ('_face' if blush else ''), '#ffc3a3', Roughness=.36, **{'Subsurface Weight': .4, 'Subsurface Scale': .014, 'Coat Weight': .25, 'Coat Roughness': .22, 'Sheen Weight': .25})
     b.inputs['Subsurface Radius'].default_value = (1, .35, .2)
     if blush:   # rosy cheeks + slightly pink nose tip, from object-space distance
         nt = m.node_tree; N = nt.nodes; L = nt.links
@@ -36,15 +36,15 @@ def skin_mat(blush=False):
             L.new(dist.outputs['Value'], mr.inputs['Value'])
             if acc is None: acc = mr.outputs['Result']
             else: mx = N.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; L.new(acc, mx.inputs[0]); L.new(mr.outputs['Result'], mx.inputs[1]); acc = mx.outputs[0]
-        mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(acc, mix.inputs['Factor']); mix.inputs['A'].default_value = srgb('#fcc4a2'); mix.inputs['B'].default_value = srgb('#ff8a8e')
+        mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(acc, mix.inputs['Factor']); mix.inputs['A'].default_value = srgb('#ffc3a3'); mix.inputs['B'].default_value = srgb('#ff8a8e')
         L.new(mix.outputs['Result'], b.inputs['Base Color'])
     return m
 def hair_mat():
-    m, b = principled('hair', '#8a4626', Roughness=.42, **{'Coat Weight': .22, 'Coat Roughness': .22, 'Sheen Weight': .3})
+    m, b = principled('hair', '#4e2510', Roughness=.5, **{'Coat Weight': .22, 'Coat Roughness': .22, 'Sheen Weight': .3})
     nt = m.node_tree; N = nt.nodes; L = nt.links
     tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (220, 220, 14); L.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.0; nz.inputs['Detail'].default_value = 3; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = .35; ramp.color_ramp.elements[0].color = srgb('#7a3b1c'); ramp.color_ramp.elements[1].position = .7; ramp.color_ramp.elements[1].color = srgb('#8c4a26')
+    ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = .35; ramp.color_ramp.elements[0].color = srgb('#4a220e'); ramp.color_ramp.elements[1].position = .7; ramp.color_ramp.elements[1].color = srgb('#5e2d14')
     L.new(nz.outputs['Fac'], ramp.inputs['Fac']); L.new(ramp.outputs['Color'], b.inputs['Base Color'])
     mp2 = N.new('ShaderNodeMapping'); mp2.inputs['Scale'].default_value = (900, 900, 40); L.new(tc.outputs['Object'], mp2.inputs['Vector'])
     nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 1.0; nz2.inputs['Detail'].default_value = 2; L.new(mp2.outputs['Vector'], nz2.inputs['Vector'])
@@ -61,7 +61,7 @@ def eye_mat():
     back = N.new('ShaderNodeMath'); back.operation = 'GREATER_THAN'; L.new(sep.outputs['Y'], back.inputs[0]); back.inputs[1].default_value = 0
     dd = N.new('ShaderNodeMath'); dd.operation = 'MAXIMUM'; L.new(ln.outputs['Value'], dd.inputs[0]); L.new(back.outputs[0], dd.inputs[1])
     ramp = N.new('ShaderNodeValToRGB'); E = ramp.color_ramp.elements; ramp.color_ramp.interpolation = 'EASE'
-    stops = [(0, '#070302'), (.37, '#0a0402'), (.40, '#4a2410'), (.6, '#8a5225'), (.72, '#5c2e12'), (.765, '#22100a'), (.79, '#fdfdfd'), (1, '#f4f4f4')]
+    stops = [(0, '#070302'), (.35, '#0a0402'), (.375, '#7a4a1c'), (.43, '#c8893c'), (.55, '#8e5424'), (.69, '#5a2c10'), (.75, '#1e0d06'), (.78, '#fdfdfd'), (1, '#f4f4f4')]
     E[0].position, E[0].color = stops[0][0], srgb(stops[0][1]); E[1].position, E[1].color = stops[-1][0], srgb(stops[-1][1])
     for p, c in stops[1:-1]: e = E.new(p); e.color = srgb(c)
     L.new(dd.outputs[0], ramp.inputs['Fac'])
@@ -72,13 +72,25 @@ def eye_mat():
     mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(lo.outputs['Result'], mul.inputs[0]); L.new(band.outputs['Result'], mul.inputs[1])
     mul2 = N.new('ShaderNodeMath'); mul2.operation = 'MULTIPLY'; L.new(mul.outputs[0], mul2.inputs[0]); L.new(band2.outputs['Result'], mul2.inputs[1])
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'SCREEN'; L.new(mul2.outputs[0], mix.inputs['Factor']); L.new(ramp.outputs['Color'], mix.inputs['A']); mix.inputs['B'].default_value = srgb('#e0a04c')
-    L.new(mix.outputs['Result'], b.inputs['Base Color'])
+    ang = N.new('ShaderNodeMath'); ang.operation = 'ARCTAN2'; L.new(sep.outputs['Z'], ang.inputs[0]); L.new(sep.outputs['X'], ang.inputs[1])
+    fv = N.new('ShaderNodeCombineXYZ'); am = N.new('ShaderNodeMath'); am.operation = 'MULTIPLY'; am.inputs[1].default_value = 14; L.new(ang.outputs[0], am.inputs[0])
+    dm = N.new('ShaderNodeMath'); dm.operation = 'MULTIPLY'; dm.inputs[1].default_value = 3; L.new(dd.outputs[0], dm.inputs[0]); L.new(am.outputs[0], fv.inputs['X']); L.new(dm.outputs[0], fv.inputs['Y'])
+    fib = N.new('ShaderNodeTexNoise'); fib.inputs['Scale'].default_value = 1.5; fib.inputs['Detail'].default_value = 4; L.new(fv.outputs['Vector'], fib.inputs['Vector'])
+    irisband = N.new('ShaderNodeMapRange'); irisband.inputs['From Min'].default_value = .36; irisband.inputs['From Max'].default_value = .38; L.new(dd.outputs[0], irisband.inputs['Value'])
+    irisout = N.new('ShaderNodeMapRange'); irisout.inputs['From Min'].default_value = .76; irisout.inputs['From Max'].default_value = .74; L.new(dd.outputs[0], irisout.inputs['Value'])
+    im = N.new('ShaderNodeMath'); im.operation = 'MULTIPLY'; L.new(irisband.outputs['Result'], im.inputs[0]); L.new(irisout.outputs['Result'], im.inputs[1])
+    fm = N.new('ShaderNodeMapRange'); fm.inputs['To Min'].default_value = .75; fm.inputs['To Max'].default_value = 1.3; L.new(fib.outputs['Fac'], fm.inputs['Value'])
+    fmix = N.new('ShaderNodeMath'); fmix.operation = 'MULTIPLY_ADD'; L.new(im.outputs[0], fmix.inputs[0])
+    sub = N.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'; L.new(fm.outputs['Result'], sub.inputs[0]); sub.inputs[1].default_value = 1; L.new(sub.outputs[0], fmix.inputs[1]); fmix.inputs[2].default_value = 1
+    br = N.new('ShaderNodeMix'); br.data_type = 'RGBA'; br.blend_type = 'MULTIPLY'; br.inputs['Factor'].default_value = 1; L.new(mix.outputs['Result'], br.inputs['A'])
+    gray = N.new('ShaderNodeCombineColor'); [L.new(fmix.outputs[0], gray.inputs[k]) for k in range(3)]; L.new(gray.outputs[0], br.inputs['B'])
+    L.new(br.outputs['Result'], b.inputs['Base Color'])
     return m
 
 M = {
     'skin': skin_mat(), 'face': skin_mat(True), 'hair': hair_mat(), 'eye': eye_mat(),
     'mouth': principled('mouth', '#6e1424', Roughness=.45)[0],
-    'lip': principled('lip', '#f2948a', Roughness=.38, **{'Subsurface Weight': .3, 'Subsurface Scale': .01})[0],
+    'lip': principled('lip', '#ec7f80', Roughness=.3, **{'Subsurface Weight': .3, 'Subsurface Scale': .01})[0],
     'tongue': principled('tongue', '#f27588', Roughness=.38, **{'Subsurface Weight': .3, 'Subsurface Scale': .005})[0],
     'teeth': principled('teeth', '#fffaf2', Roughness=.22, **{'Coat Weight': .4})[0],
     'dress': principled('dress', '#ff4f63', Roughness=.72, **{'Sheen Weight': .7, 'Sheen Roughness': .4})[0],
@@ -86,7 +98,7 @@ M = {
     'shoe': principled('shoe', '#ff3d54', Roughness=.2, **{'Coat Weight': .7, 'Coat Roughness': .05})[0],
     'yellow': principled('yellow', '#ffc928', Roughness=.25, **{'Coat Weight': .6, 'Coat Roughness': .05})[0],
     'lash': principled('lash', '#2a1409', Roughness=.5)[0],
-    'brow': principled('brow', '#7a4527', Roughness=.55)[0],
+    'brow': principled('brow', '#8a5030', Roughness=.55)[0],
 }
 
 # ---------- objects ----------
@@ -112,6 +124,19 @@ for vis in GS.VISEMES:
         if f'{k}_{vis}:v' in D: objs.append(part(f'{k}_{vis}', [mt], headrig, GS.HC))
     HEADS[vis] = objs
 part('hair', ['hair'], headrig, GS.HC)
+if 'strands:p' in D:   # combed hair strands on top of the hair shape
+    SP, SR = D['strands:p'], D['strands:r']; ns, K = SP.shape[:2]
+    hc = bpy.data.hair_curves.new('strands'); hc.add_curves([K] * ns)
+    hc.position_data.foreach_set('vector', (SP.reshape(-1, 3) - np.asarray(GS.HC)).astype(np.float32).ravel())
+    ra = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT'); ra.data.foreach_set('value', SR.ravel().astype(np.float32))
+    hm = bpy.data.materials.new('strands'); hm.use_nodes = True; nt = hm.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
+    hb = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization = 'COLOR'; hb.inputs['Color'].default_value = srgb('#8a4220')
+    try: hb.model = 'CHIANG'
+    except Exception: pass
+    for k, v in (('Roughness', .26), ('Radial Roughness', .4), ('Coat', .12), ('Random Color', .18), ('Random Roughness', .2)):
+        if k in hb.inputs: hb.inputs[k].default_value = v
+    nt.links.new(hb.outputs[0], nt.nodes['Material Output'].inputs['Surface']); hc.materials.append(hm)
+    so = bpy.data.objects.new('strands', hc); sc.collection.objects.link(so); so.parent = headrig
 for i in range(2): part(f'tie{i}', ['yellow'], headrig, GS.HC); part(f'brow{i}', ['brow'], headrig, GS.HC)
 
 # eyes: socket empty (scaled) -> ball (look) + lid (blink) with lash line
@@ -244,7 +269,7 @@ def set_view(v):
     pose(v.get('pose', 'relaxed')); root.rotation_euler = (0, 0, math.radians(v.get('rot', 0)))
     lx, ly = v.get('look', [0, 0]); bl = v.get('blink', 0)
     for sock, ball, lid in EYES:
-        ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-1.12 + 2.55 * bl, 0, 0)
+        ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-.8 + 2.25 * bl, 0, 0)
     cam.location = v['cam']; cam.rotation_euler = (Vector(v['target']) - Vector(v['cam'])).to_track_quat('-Z', 'Y').to_euler()
     c = cam.data
     if v.get('ortho'): c.type = 'ORTHO'; c.ortho_scale = v['ortho']

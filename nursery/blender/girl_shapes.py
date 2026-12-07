@@ -29,7 +29,10 @@ def head_base(g):
     d = smin(d, ellipsoid(g, H(0, -.03, -.06), (.168, .148, .14)), .08)
     for s in (1, -1): d = smin(d, sphere(g, H(s * .086, -.093, -.072), .086), .05)
     d = smin(d, sphere(g, H(0, -.098, -.113), .06), .04)
-    d = smin(d, ellipsoid(g, H(0, -.199, -.047), (.025, .019, .018)), .016)                 # button nose
+    nose = union([round_cone(g, H(0, -.17, -.01), H(0, -.197, -.043), .01, .016), sphere(g, H(0, -.2, -.05), .019),
+                  sphere(g, H(.017, -.19, -.058), .0115), sphere(g, H(-.017, -.19, -.058), .0115)], .01)
+    d = smin(d, nose, .014)                                                                    # small shaped nose
+    for s in (1, -1): d = smax(d, -ellipsoid(g, H(s * .0095, -.199, -.066), (.0055, .0068, .0034)), .002)   # nostrils
     for s, c in zip((1, -1), EYE_C):                                                          # eye sockets
         d = smax(d, -ellipsoid(g, c + np.array([0, .004, 0], F), (EYE_R * 1.1, EYE_R * .95, EYE_R * 1.2)), .014)
     for s in (1, -1):                                                                         # ears
@@ -66,7 +69,8 @@ def head(vis, step=.0022):
     cen = v[f].mean(1); md = mouth_sdf(Pts(cen), vis)
     mat = (md < (-.0005 if VISEMES[vis] else .0006)).astype(np.int32)
     if VISEMES[vis]:   # pink lower lip on the soft rim below the opening
-        lip = (md >= -.0005) & (md < .0075) & (cen[:, 2] < MOUTH[2] - .004) & (np.abs(cen[:, 0] - MOUTH[0]) < VISEMES[vis][0] * .85)
+        lo = cen[:, 2] < MOUTH[2] - .004
+        lip = (md >= -.0005) & (np.abs(cen[:, 0] - MOUTH[0]) < VISEMES[vis][0] * .92) & np.where(lo, md < .0075, md < .0042)
         mat[lip] = 2
     return v, f, mat
 
@@ -85,37 +89,75 @@ def teeth_tongue(vis):
     return out
 
 # ---------- hair ----------
-def hair(step=.0024):
-    g = Grid(HC - [.44, .26, .23], HC + [.44, .26, .32], step)
-    cap = ellipsoid(g, CRAN_C + np.array([0, .004, .004], F), CRAN_R + .014)
-    y = g.y - HC[1]
-    zc = np.interp(y, [-.25, -.15, -.09, -.03, .03, .08, .18], [.135, .128, .065, .012, .03, .0, -.19]).astype(F)
-    d = smax(cap, (HC[2] + zc) - g.z, .02)
-    # soft rounded fringe, swept from a side part on her left
-    swoop = chain(g, [on_cranium(.42, 1.05, -.008), on_cranium(.2, .82, .008), on_cranium(-.15, .65, .01), on_cranium(-.45, .55, .008), on_cranium(-.64, .44, .002)],
-                  [.024, .033, .034, .025, .007], .014)
-    d = smin(d, swoop, .034)
-    d = smax(d, -chain(g, [on_cranium(.36, .78, .016), on_cranium(.33, 1.05, .016), on_cranium(.25, 1.35, .016)], [.0025, .003, .0015]), .004)   # side part
-    # shallow combing grooves from the crown toward each pigtail
-    grooves = []
-    for s in (1, -1):   # combed lines converging on each pigtail tie, from the front hairline and from the back
-        for k in range(7):
-            pts = [on_cranium(s * (2.95 - k * .2), -.15 + k * .1, .013), on_cranium(s * (2.2 - k * .08), .35 + k * .03, .0145), on_cranium(s * 1.62, .64, .013)]
-            grooves.append(chain(g, pts, [.001, .0034, .0016]))
-    d = smax(d, -union(grooves, 0), .007)
-    # two puffy pigtails
-    ties = []
+def tie_frames():
+    out = []
     for s in (1, -1):
-        T = on_cranium(s * 1.5, .62, .0); out = np.array([s * .92, .1, .38], F); out /= np.linalg.norm(out)
+        T = on_cranium(s * 1.5, .62, .0); o = np.array([s * .92, .1, .38], F); o /= np.linalg.norm(o); out.append((s, T, o))
+    return out
+SWOOP = ([on_cranium(.42, 1.05, -.008), on_cranium(.2, .82, .008), on_cranium(-.15, .65, .01), on_cranium(-.45, .55, .008), on_cranium(-.64, .44, .002)],
+         [.024, .033, .034, .025, .007])
+def hairline(y): return np.interp(y, [-.25, -.15, -.09, -.03, .03, .08, .18], [.135, .128, .065, .012, .03, .0, -.19]).astype(F)
+def hair_sdf(g, grooves=True):
+    cap = ellipsoid(g, CRAN_C + np.array([0, .004, .004], F), CRAN_R + .014)
+    d = smax(cap, (HC[2] + hairline(g.y - HC[1])) - g.z, .02)
+    d = smin(d, chain(g, SWOOP[0], SWOOP[1], .014), .034)
+    if grooves:
+        d = smax(d, -chain(g, [on_cranium(.36, .78, .016), on_cranium(.33, 1.05, .016), on_cranium(.25, 1.35, .016)], [.0025, .003, .0015]), .004)   # side part
+    for s, T, out in tie_frames():
         up, fw = np.array([0, 0, 1], F), np.array([0, -1, 0], F)
         P = lambda a, b, c: T + out * a + up * b + fw * c
         puff = union([chain(g, [P(-.01, 0, 0), P(.07, .0, 0)], [.026, .03], 0),
                       sphere(g, P(.12, .01, 0), .062), sphere(g, P(.165, -.03, .0), .058),
                       sphere(g, P(.13, .02, .038), .05), sphere(g, P(.135, .02, -.038), .05),
                       chain(g, [P(.19, -.075, 0), P(.215, -.13, .005), P(.205, -.17, .01)], [.044, .026, .008], .01)], .03)
-        d = smin(d, puff, .016); ties.append((T + out * .045, out))
-    v, f = g.mesh(d)
-    return (v, f), ties
+        d = smin(d, puff, .016)
+    return d
+def hair(step=.0024):
+    g = Grid(HC - [.44, .26, .23], HC + [.44, .26, .32], step)
+    v, f = g.mesh(hair_sdf(g))
+    return (v, f), [(T + o * .045, o) for s, T, o in tie_frames()]
+
+def _project(P, off, iters=5, e=.0006):
+    P = P.astype(F).copy()
+    for _ in range(iters):
+        d = hair_sdf(Pts(P), False)
+        gr = np.stack([hair_sdf(Pts(P + np.array(v, F) * e), False) - hair_sdf(Pts(P - np.array(v, F) * e), False) for v in np.eye(3)], 1)
+        n = gr / np.maximum(np.linalg.norm(gr, axis=1, keepdims=True), 1e-9)
+        P = P - n * (d - off)[:, None]
+    return P
+def _slerp(a, b, t):
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); w = np.arccos(np.clip(a @ b, -1, 1))
+    if w < 1e-4: return np.outer(1 - t, a) + np.outer(t, b)
+    return (np.outer(np.sin((1 - t) * w), a) + np.outer(np.sin(t * w), b)) / np.sin(w)
+def strands(n_cap=19000, n_swoop=3200, n_tail=6500, K=16, seed=3):
+    """combed hair strands lying on the hair shape -> list of (points, radii)"""
+    rng = np.random.default_rng(seed); out = []; ties = {s: T + o * .04 for s, T, o in tie_frames()}; t = np.linspace(0, 1, K)
+    while len(out) < n_cap:
+        th, ph = rng.uniform(-np.pi, np.pi), np.arcsin(rng.uniform(-.45, 1))
+        p = on_cranium(th, ph, 0); yr, zr = p[1] - HC[1], p[2] - HC[2]
+        if zr < hairline(np.array([yr]))[0] + .004: continue
+        if chain(Pts(p[None]), SWOOP[0], SWOOP[1], .014)[0] < .004: continue   # under the swoop
+        xp = .06 * ss(0, -.15, yr); s = 1 if p[0] > xp else -1
+        u = _slerp(p - CRAN_C, ties[s] - CRAN_C, t); pts = CRAN_C + u * np.linalg.norm(p - CRAN_C)
+        pts[-1] = ties[s]; out.append((pts, rng.uniform(.0006, .0026)))
+    C = np.array(SWOOP[0]); R = np.array(SWOOP[1]); tt = np.linspace(0, 1, len(C))
+    for _ in range(n_swoop):
+        a = rng.uniform(-1, 1); L = rng.uniform(.8, 1.0); ts = np.linspace(0, L, K)
+        c = np.stack([np.interp(ts, tt, C[:, i]) for i in range(3)], 1); r = np.interp(ts, tt, R)
+        tan = np.gradient(c, axis=0); nrm = c - CRAN_C; b = np.cross(tan, nrm); b /= np.linalg.norm(b, axis=1, keepdims=True)
+        nu = nrm / np.linalg.norm(nrm, axis=1, keepdims=True)
+        out.append((c + b * (a * r * .95)[:, None] + nu * (r * np.sqrt(1 - a * a) + .02)[:, None], rng.uniform(.0006, .0024)))
+    for s, T, o in tie_frames():
+        up = np.array([0, 0, 1], F); e1 = np.cross(o, up); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, o)
+        for _ in range(n_tail):
+            a = rng.uniform(0, 2 * np.pi); L = rng.uniform(.88, 1.04); ts = np.linspace(0, L, K)
+            base = T + np.outer(.03 + .2 * ts, o) + np.outer(-.17 * ts ** 2.2 + .03 * np.sin(np.pi * ts), up)
+            rad = (.02 + .05 * np.sin(np.pi * np.clip(ts * 1.15, 0, 1))) * rng.uniform(.6, 1.1)
+            out.append((base + np.outer(rad * np.cos(a), e1) + np.outer(rad * np.sin(a), e2), rng.uniform(.0006, .0026)))
+    P = np.concatenate([p for p, _ in out]); off = np.repeat([o for _, o in out], K)
+    P = _project(P, off)
+    rad = np.tile(np.linspace(.00095, .0003, K), len(out)).astype(F)
+    return P.reshape(len(out), K, 3), rad.reshape(len(out), K)
 
 def tie(c, axis):
     g = Grid(c - .06, c + .06, .0012)
@@ -227,6 +269,7 @@ if __name__ == '__main__':
         hv, ties = hair(); put('hair', hv)
         for i, (c, a) in enumerate(ties): put(f'tie{i}', tie(c, a))
         for i, b in enumerate(brows()): put(f'brow{i}', b)
+        P, Rr = strands(); out['strands:p'] = P.astype(F); out['strands:r'] = Rr.astype(F); print('strands', P.shape, time.time() - t0, flush=True)
     if want('body'):
         put('body', body()); put('dress', dress()); put('collar', collar())
         for i, m in enumerate(shoes()): put(f'shoe{i}', m)
