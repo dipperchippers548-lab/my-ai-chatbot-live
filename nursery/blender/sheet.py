@@ -23,7 +23,7 @@ def card(x, y, w, h, fill, label=None):
     if label: d.text((x + 20, y + 14), label, fill=(91, 107, 134), font=font(24))
 def put(name, x, y):
     im = Image.open(os.path.join(R, name + '.png')); img.paste(im, (x, y), im)
-d.text((60, 36), "Main character  -  draft 4 (LooLoo-style)", fill=(255, 79, 99), font=font(52))
+d.text((60, 36), "Main character  -  draft 5", fill=(255, 79, 99), font=font(52))
 hero = Image.new('RGB', (900, 1240)); hd = ImageDraw.Draw(hero)
 for yy in range(1240): hd.line([(0, yy), (900, yy)], fill=(int(70 + 60 * yy / 1240), int(185 + 40 * yy / 1240), 248))
 for cx, cy, rr in ((150, 260, 210), (760, 420, 260), (420, 1060, 300)): hd.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(118, 208, 250))

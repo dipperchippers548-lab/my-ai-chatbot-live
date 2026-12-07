@@ -98,6 +98,7 @@ M = {
     'shoe': principled('shoe', '#ff3d54', Roughness=.2, **{'Coat Weight': .7, 'Coat Roughness': .05})[0],
     'yellow': principled('yellow', '#ffc928', Roughness=.25, **{'Coat Weight': .6, 'Coat Roughness': .05})[0],
     'lash': principled('lash', '#2a1409', Roughness=.5)[0],
+    'nail': principled('nail', '#ffc9c0', Roughness=.18, **{'Coat Weight': .6, 'Coat Roughness': .05})[0],
     'brow': principled('brow', '#8a5030', Roughness=.55)[0],
 }
 
@@ -116,7 +117,8 @@ def mk(name, v, f, mats, parent=root, origin=(0, 0, 0), matid=None):
 def part(name, mats, parent=root, origin=(0, 0, 0), m=False):
     return mk(name, D[name + ':v'], D[name + ':f'], mats, parent, origin, D[name + ':m'] if m else None)
 
-for n, mt in (('body', 'skin'), ('dress', 'dress'), ('collar', 'white'), ('shoe0', 'shoe'), ('shoe1', 'shoe'), ('sock0', 'white'), ('sock1', 'white')): part(n, [mt])
+part('body', ['skin', 'nail'], m=True)
+for n, mt in (('dress', 'dress'), ('collar', 'white'), ('shoe0', 'shoe'), ('shoe1', 'shoe'), ('sock0', 'white'), ('sock1', 'white')): part(n, [mt])
 HEADS = {}
 for vis in GS.VISEMES:
     objs = [part('head_' + vis, ['face', 'mouth', 'lip'], headrig, GS.HC, m=True)]
@@ -184,7 +186,12 @@ def bone(n, h, t, par=None, con=False):
 bone('hips', (0, 0, .27), (0, 0, .4)); bone('spine', (0, 0, .4), (0, 0, .5), 'hips', True); bone('head', (0, 0, .5), (0, 0, .7), 'spine', True)
 for s, sd in ((1, 'L'), (-1, 'R')):
     S, E, W = (Vector(GS.S_[s].tolist()), Vector(GS.E_[s].tolist()), Vector(GS.W_[s].tolist()))
-    bone('upper.' + sd, S, E, 'spine'); bone('fore.' + sd, E, W, 'upper.' + sd, True); bone('hand.' + sd, W, W + (W - E).normalized() * .085, 'fore.' + sd, True)
+    bone('upper.' + sd, S, E, 'spine'); bone('fore.' + sd, E, W, 'upper.' + sd, True); bone('hand.' + sd, W, W + (W - E).normalized() * .06, 'fore.' + sd, True)
+    _a, _n, _b = GS.hand_frame(s)
+    for i, ch in enumerate(GS.finger_chains(s)):
+        par = 'hand.' + sd
+        for j in range(len(ch) - 1):
+            nm = f'f{i}{j}.{sd}'; bone(nm, Vector(ch[j].tolist()), Vector(ch[j + 1].tolist()), par, j > 0); EB[nm].align_roll(Vector((-_n).tolist())); par = nm
     Hp, K, A = (Vector(GS.HIP[s].tolist()), Vector(GS.KNEE[s].tolist()), Vector(GS.ANK[s].tolist()))
     bone('thigh.' + sd, Hp, K, 'hips'); bone('shin.' + sd, K, A, 'thigh.' + sd, True)
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -201,8 +208,12 @@ def dist_weights(ob, scale=None, power=7.0, sleeve=False):
     Dm = np.stack([seg_dist(P, arm.bones[n].head_local, arm.bones[n].tail_local) for n in names], 1)
     W = 1 / np.maximum(Dm, .004) ** power
     for n, k in (scale or {}).items(): W[:, names.index(n)] *= k
+    if sleeve:
+        for j, n in enumerate(names):
+            if n.startswith('f') and n[1].isdigit(): W[:, j] = 0
     if sleeve:   # only the puffed sleeve follows the upper arm
         m = np.clip((np.abs(P[:, 0]) - .085) / .05, 0, 1); m = m * m * (3 - 2 * m)
+        t = np.clip((.445 - P[:, 2]) / .03, 0, 1) * np.clip((.15 - np.abs(P[:, 0])) / .025, 0, 1); t = np.maximum(t, np.clip((.415 - P[:, 2]) / .02, 0, 1)); m = m * (1 - t * t * (3 - 2 * t))   # dress body under the armpit stays with the torso
         for n in ('upper.L', 'upper.R'): W[:, names.index(n)] *= m
     keep = np.argsort(-W, 1)[:, :3]; mask = np.zeros_like(W, bool); np.put_along_axis(mask, keep, True, 1); W = np.where(mask, W, 0); W /= W.sum(1, keepdims=True)
     for j, n in enumerate(names):
@@ -230,17 +241,28 @@ def aim(n, d, twist=0.0):
     M = (R.to_matrix() @ rest.to_3x3()).to_4x4(); M.translation = pb.head; pb.matrix = M; bpy.context.view_layer.update()
 POSES = {
     'relaxed': [('upper.L', (.5, -.04, -.87)), ('fore.L', (.42, -.22, -.88)), ('hand.L', (.34, -.24, -.91)),
-                ('upper.R', (-.5, -.04, -.87)), ('fore.R', (-.42, -.22, -.88)), ('hand.R', (-.34, -.24, -.91))],
+                ('upper.R', (-.5, -.04, -.87)), ('fore.R', (-.42, -.22, -.88)), ('hand.R', (-.34, -.24, -.91)),
+                ('curl', 'L', .28, .15), ('curl', 'R', .28, .15)],
     'wave': [('spine', (.04, -.02, 1)), ('head', (.2, -.05, 1), float(os.environ.get('HDT', .18))),
              ('upper.L', (1, -.28, -.04)), ('fore.L', (.42, -.32, .85)), ('hand.L', (.3, -.3, .9), float(os.environ.get('HTW', 0))),
-             ('upper.R', (-.42, -.06, -.9)), ('fore.R', (-.3, -.32, -.9)), ('hand.R', (-.22, -.35, -.91))],
+             ('upper.R', (-.42, -.06, -.9)), ('fore.R', (-.3, -.32, -.9)), ('hand.R', (-.22, -.35, -.91)),
+             ('curl', 'L', .02, -.1, .06), ('curl', 'R', .32, .15)],
     'cheer': [('head', (0, -.08, 1)), ('upper.L', (.6, -.15, .78)), ('fore.L', (.35, -.2, .91)), ('hand.L', (.25, -.2, .95)),
               ('upper.R', (-.6, -.15, .78)), ('fore.R', (-.35, -.2, .91)), ('hand.R', (-.25, -.2, .95))],
 }
+def curl(sd, amt, thumb=None, spread=0.0):
+    for i in range(5):
+        for j in range(3 if i < 4 else 2):
+            pb = rig.pose.bones[f'f{i}{j}.{sd}']; pb.rotation_mode = 'XYZ'
+            a = (thumb if (i == 4 and thumb is not None) else amt) * (1 + .25 * j)
+            pb.rotation_euler = (-a, 0, (1.5 - i) * spread if j == 0 and i < 4 else 0)
+    bpy.context.view_layer.update()
 def pose(name):
     for pb in rig.pose.bones: pb.matrix_basis.identity()
     bpy.context.view_layer.update()
-    for item in POSES.get(name, []): aim(*item)
+    for item in POSES.get(name, []):
+        if item[0] == 'curl': curl(*item[1:])
+        else: aim(*item)
 
 # ---------- stage ----------
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = srgb('#cfe4ff'); bg.inputs['Strength'].default_value = .3

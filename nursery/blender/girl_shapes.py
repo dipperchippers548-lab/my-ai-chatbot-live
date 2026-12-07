@@ -181,31 +181,65 @@ W_ = {s: np.array([s * .262, -.01, .312], F) for s in (1, -1)}
 HIP = {s: np.array([s * .062, 0, .3], F) for s in (1, -1)}
 KNEE = {s: np.array([s * .066, -.006, .165], F) for s in (1, -1)}
 ANK = {s: np.array([s * .068, 0, .055], F) for s in (1, -1)}
-def hand(g, s):
+def hand_frame(s):
     a = W_[s] - E_[s]; a /= np.linalg.norm(a)
-    n = np.array([-s, 0, 0], F); n -= a * (n @ a); n /= np.linalg.norm(n)
-    b = np.cross(a, n); b = b if b[1] < 0 else -b             # b points to her front
-    W = W_[s]; parts = [ellipsoid(g, W + a * .034, (.034, .019, .038), np.stack([b, n, a]))]
-    for i in range(4):
-        K = W + a * .063 + b * (.0245 - i * .0163) + n * .001
-        L = [.03, .034, .033, .025][i]
-        parts.append(round_cone(g, K, K + a * L + n * .006, .0108, .0096))
-    tb = W + a * .02 + b * .026 + n * .007; td = a * .55 + b * .7 + n * .35; td /= np.linalg.norm(td)
-    parts.append(round_cone(g, tb, tb + td * .031, .012, .0105))
-    return union(parts, .0055)
+    n = np.array([-s, 0, 0], F); n -= a * (n @ a); n /= np.linalg.norm(n)       # palm normal (toward her body)
+    b = np.cross(a, n); b = b if b[1] < 0 else -b                                 # toward her front
+    return a, n, b
+FING_L = [(.016, .011, .009), (.018, .012, .0098), (.017, .0112, .0094), (.013, .0092, .0082)]
+def finger_chains(s):
+    """knuckle -> mid -> end joints -> tip for index..pinky, then the thumb (3 points)"""
+    a, n, b = hand_frame(s); W = W_[s]; out = []
+    for i, Ls in enumerate(FING_L):
+        sp = (1.5 - i) * .07; d = a * np.cos(sp) + b * np.sin(sp)
+        p = [W + a * .066 + b * (.0278 - i * .0185) - n * .001]
+        for j, L in enumerate(Ls): p.append(p[-1] + d * L + n * (.0018 + .0012 * j))
+        out.append(np.array(p, F))
+    t0 = W + a * .02 + b * .03 + n * .008; d1 = a * .45 + b * .75 + n * .45; d1 /= np.linalg.norm(d1)
+    d2 = a * .7 + b * .45 + n * .55; d2 /= np.linalg.norm(d2)
+    out.append(np.array([t0, t0 + d1 * .019, t0 + d1 * .019 + d2 * .016], F))
+    return out
+def hand(g, s, with_nails=False):
+    a, n, b = hand_frame(s); W = W_[s]; R = np.stack([b, n, a])
+    palm = smin(ellipsoid(g, W + a * .038, (.038, .0195, .037), R), ellipsoid(g, W + a * .03 + b * .02 + n * .007, (.017, .014, .022), R), .008)
+    fingers = []
+    for i, ch in enumerate(finger_chains(s)):
+        if i < 4: fingers.append(chain(g, ch, [.0102, .0098, .0094, .0088], .004))
+        else: fingers.append(chain(g, ch, [.0135, .0126, .0112], .004))
+    d = smin(palm, union(fingers[:4], 0), .007)
+    d = smin(d, fingers[4], .008)
+    for ch in finger_chains(s)[:4]: d = smax(d, -sphere(g, ch[0] - n * .0135 + a * .002, .0042), .003)     # knuckle dimples
+    d = smax(d, -torus(g, W + a * .004, a, .0375, .0032), .004)                                            # wrist crease
+    return d
+def nail_mask(P, s):
+    m = np.zeros(len(P), bool); a, n, b = hand_frame(s)
+    for i, ch in enumerate(finger_chains(s)):
+        tip, prev = ch[-1], ch[-2]; d = tip - prev; d /= np.linalg.norm(d)
+        c = tip - n * (.0072 if i < 4 else .0095) - d * .002; q = P - c
+        m |= (np.abs(q @ d) < .0062) & (np.abs(q @ np.cross(d, n)) < (.0062 if i < 4 else .0078)) & (np.abs(q @ n) < .0045)
+    return m
 
-def body(step=.0022):
-    g = Grid([-.33, -.15, 0], [.33, .14, .66], step)
+def body(step=.0018):
+    g = Grid([-.34, -.15, 0], [.34, .14, .66], step)
     d = union([ellipsoid(g, (0, 0, .33), (.115, .095, .1)), ellipsoid(g, (0, -.012, .4), (.12, .1, .1)),
                ellipsoid(g, (0, 0, .47), (.11, .085, .07))], .05)
     d = smin(d, round_cone(g, (0, .006, .47), (0, .012, .6), .053, .047), .03)
     for s in (1, -1):
-        arm = union([sphere(g, S_[s], .053), round_cone(g, S_[s], E_[s], .052, .045), round_cone(g, E_[s], W_[s], .045, .036)], .02)
-        arm = smin(arm, hand(g, s), .012)
-        leg = union([round_cone(g, HIP[s], KNEE[s], .066, .052), ellipsoid(g, KNEE[s] + [0, .01, -.045], (.049, .047, .05)),
-                     round_cone(g, KNEE[s], ANK[s], .051, .037), round_cone(g, ANK[s], ANK[s] + [0, -.05, -.03], .036, .03)], .022)
+        S, E, W = S_[s], E_[s], W_[s]
+        arm = union([sphere(g, S, .056), round_cone(g, S, E, .055, .046), ellipsoid(g, S + (E - S) * .45, (.054, .054, .05)),
+                     round_cone(g, E, W, .046, .036), ellipsoid(g, E + (W - E) * .3, (.046, .046, .042))], .022)
+        arm = smax(arm, -sphere(g, E + np.array([s * .006, .05, .006], F), .009), .008)        # soft elbow dimple
+        arm = smin(arm, hand(g, s), .01)
+        Hp, K, A = HIP[s], KNEE[s], ANK[s]
+        leg = union([round_cone(g, Hp, K, .071, .056), ellipsoid(g, Hp + (K - Hp) * .4, (.07, .068, .06)),
+                     ellipsoid(g, K + [0, -.004, .0], (.054, .056, .04)),
+                     round_cone(g, K, A, .053, .038), ellipsoid(g, K + [0, .014, -.042], (.05, .048, .048)),
+                     round_cone(g, A, A + [0, -.05, -.03], .037, .031)], .024)
         d = smin(smin(d, arm, .03), leg, .04)
-    return g.mesh(d)
+    v, f = g.mesh(d)
+    cen = v[f].mean(1); mat = np.zeros(len(f), np.int32)
+    for s in (1, -1): mat[nail_mask(cen, s)] = 1
+    return v, f, mat
 
 def dress(step=.0022):
     g = Grid([-.27, -.21, .17], [.27, .21, .58], step)
@@ -247,7 +281,7 @@ def socks(step=.0014):
     out = []
     for s in (1, -1):
         A = ANK[s]; g = Grid(A - [.06, .06, .05], A + [.06, .06, .05], step)
-        d = smin(round_cone(g, A + [0, 0, -.015], A + [0, 0, .022], .04, .041), torus(g, A + [0, 0, .021], [0, 0, 1], .039, .006), .005)
+        d = smin(round_cone(g, A + [0, 0, -.015], A + [0, 0, .024], .0435, .0445), torus(g, A + [0, 0, .023], [0, 0, 1], .043, .0065), .005)
         out.append(g.mesh(d))
     return out
 
@@ -271,7 +305,7 @@ if __name__ == '__main__':
         for i, b in enumerate(brows()): put(f'brow{i}', b)
         P, Rr = strands(); out['strands:p'] = P.astype(F); out['strands:r'] = Rr.astype(F); print('strands', P.shape, time.time() - t0, flush=True)
     if want('body'):
-        put('body', body()); put('dress', dress()); put('collar', collar())
+        bv = body(); put('body', bv[:2], bv[2]); put('dress', dress()); put('collar', collar())
         for i, m in enumerate(shoes()): put(f'shoe{i}', m)
         for i, m in enumerate(socks()): put(f'sock{i}', m)
     import os
