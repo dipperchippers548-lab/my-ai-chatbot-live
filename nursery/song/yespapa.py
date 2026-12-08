@@ -1,10 +1,10 @@
 """Episode 1 song: "Cherry, Cherry, Yes Papa" (traditional rhyme, our own melody + arrangement).
-G major (KEY = -5 from the written C), 100 BPM, 52 bars (~2:07). The last verse modulates up a tone (to A).
+Bb major (KEY = -2 from the written C), 100 BPM, 52 bars (~2:07). The last verse modulates up a tone (to C).
 Everything in the episode is timed from this file: who sings what on which bar, chords, sections, SFX events.
 Note syntax per line: 'syl-la-bles:midi/beats,...'  ('_:0/beats' = rest). Melody is written in Cherry's register;
 each singer's own transpose (SINGERS) is added when sung (Papa sings an octave down)."""
 BPM = 100
-KEY = -5          # whole song transposed from the written C (G major: a natural range for the TTS voices)
+KEY = -2          # whole song transposed from the written C (Bb major): Cherry bright, Papa a friendly (not too deep) dad
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 PRE = 0.30
@@ -21,7 +21,7 @@ def t_of(bar, beat=0.0):
 SINGERS = {
     'cherry': dict(voice='en-US-AnaNeural',   rate='-6%', tr=0,   f0=(110, 800), pitch='auto'),
     'papa':   dict(voice='en-US-GuyNeural',   rate='-4%', tr=-12, f0=(60, 400),  pitch='auto'),
-    'mommy':  dict(voice='en-US-JennyNeural', rate='-6%', tr=0,   f0=(90, 600),  pitch='auto'),
+    'mommy':  dict(voice='en-US-AvaNeural',   rate='-6%', tr=0,   f0=(90, 600),  pitch='auto'),
 }
 
 # ---- the 8 melody slots of a verse (one line per bar). Chords per slot: I  IV  ii  V | I  IV  ii-V  I

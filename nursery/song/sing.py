@@ -83,6 +83,7 @@ def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detu
     tw = [w for w in tw if norm(w['w'])]
     assert [norm(w['w']) for w in tw] == [norm(w['word']) for w in lyr], ([w['w'] for w in tw], [w['word'] for w in lyr])
     nfr = len(f0); peak = rms.max(); sm = np.convolve(rms, np.ones(3) / 3, 'same')
+    global AP_V; AP_V = np.median(ap[f0 > 0], axis=0) if (f0 > 0).sum() > 5 else ap.min(0)   # typical aperiodicity of this voice's vowels
     sylls = []
     for wi, (w, L) in enumerate(zip(tw, lyr)):
         a = int(w['s'] / HOP); nxt = int(tw[wi + 1]['s'] / HOP) if wi + 1 < len(tw) else nfr
@@ -90,9 +91,11 @@ def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detu
         while b - a > 4 and rms[b - 1] < peak - 38: b -= 1
         while b - a > 4 and rms[a] < peak - 45: a += 1
         n = len(L['syl']); cuts = [a]
+        vv = np.where(f0[a:b] > 0)[0]                  # split inside the VOICED part, so every syllable gets some vowel
+        va, vb = (a + vv[0], a + vv[-1] + 1) if len(vv) >= 4 * n else (a, b)
         for k in range(1, n):
-            c = a + (b - a) * k / n; lo, hi = int(c - (b - a) * .18), int(c + (b - a) * .18)
-            lo, hi = max(cuts[-1] + 2, lo), min(b - 2, hi)
+            c = va + (vb - va) * k / n; lo, hi = int(c - (vb - va) * .18), int(c + (vb - va) * .18)
+            lo, hi = max(cuts[-1] + 2, lo, va + 3), min(b - 2, hi, vb - 3)
             cuts.append(lo + int(np.argmin(sm[lo:hi])) if hi > lo else int(c))
         cuts.append(b)
         for k, s in enumerate(L['syl']): sylls.append((cuts[k], cuts[k + 1], s, L['word'], k == 0))
@@ -129,6 +132,9 @@ def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detu
         m = m + hold * .08 * drift(len(m), 14)
         Sx = Sx + (hold * .06 * drift(len(m), 10))[:, None]
         vf = F > 0
+        nuc = (np.arange(len(F)) >= n_on) & (np.arange(len(F)) < n_on + n_nuc)
+        if vf[nuc].mean() < .6 if nuc.any() else False:   # safety net: a note with (almost) no voiced source is sung anyway
+            vf = vf | nuc; A = np.where(nuc[:, None], np.minimum(A, AP_V), A)
         if vf.sum() > 3:
             sem = 12 * np.log2(F[vf] / np.median(F[vf])); m[vf] += np.clip(sem * .18, -.35, .35)
         track.write(i0, np.where(vf, 440 * 2 ** ((m - 69) / 12), 0.0), Sx, A)
