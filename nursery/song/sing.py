@@ -51,11 +51,35 @@ def warp_index(n_in, n_out, head, tail):
     mid_out = n_out - head - tail
     return np.concatenate([np.arange(head), head + np.linspace(0, n_in - head - tail - 1, mid_out), (n_in - tail) + np.arange(tail)])
 
+PITCH = {}; SHIFT = {}
+def tts_pitch(singer):
+    """'auto': ask the TTS to speak nearer the middle of this singer's sung range (in Hz, as edge-tts takes it).
+    The voice model raises its own pitch far more naturally than the vocoder can, so the vocoder's shift stays small."""
+    S_ = song.SINGERS[singer]; pv = S_.get('pitch', '+0Hz')
+    if pv != 'auto': return pv
+    if singer not in PITCH:
+        notes = [m + k + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE for b, who, t, sp, k in song.SUNG if singer in who.split('+')
+                 for w in song.parse_notes(sp) for _, m, _, _ in w['syl']]
+        target = 440 * 2 ** ((np.median(notes) - 69) / 12)
+        x, _ = tts_wav("Cherry, Cherry, yes Papa, eating sugar, no Papa.", S_['voice'], S_['rate'])
+        f0, _ = pw.harvest(x, SR, f0_floor=S_['f0'][0], f0_ceil=S_['f0'][1], frame_period=FP); spk = np.median(f0[f0 > 0])
+        hz = int(np.clip(round((target - spk) * .8 / 5) * 5, -40, 120))       # go 80% of the way, within what still sounds natural
+        PITCH[singer] = f'{hz:+d}Hz'; print(f'{singer}: speaks {spk:.0f} Hz, sings ~{target:.0f} Hz -> tts pitch {PITCH[singer]}', flush=True)
+    return PITCH[singer]
+
 def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detune=0.0, time_jit=0.0):
     S_ = song.SINGERS[singer]
-    x, tw = tts_wav(text, S_['voice'], S_['rate'])
+    pv = tts_pitch(singer)
+    if S_.get('pitch') == 'auto':                     # per line: re-aim the TTS pitch at this line's own notes
+        x0, _ = tts_wav(text, S_['voice'], S_['rate'], pv); f00, _ = pw.harvest(x0, SR, f0_floor=S_['f0'][0], f0_ceil=S_['f0'][1], frame_period=FP)
+        tgt = 440 * 2 ** ((np.mean([m + transpose + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE for w in song.parse_notes(notes_spec) for _, m, _, _ in w['syl']]) - 69) / 12)
+        hz = int(pv[:-2]) + int(np.clip(round((tgt - np.median(f00[f00 > 0])) * .8 / 5) * 5, -60, 110))
+        pv = f'{int(np.clip(hz, -50, 200)):+d}Hz'
+    x, tw = tts_wav(text, S_['voice'], S_['rate'], pv)
     f0, sp, ap = analyse(x, S_['f0']); lsp = np.log(sp + 1e-16); rms = 20 * np.log10(frame_rms(x)[:len(f0)] + 1e-9)
     lyr = song.parse_notes(notes_spec)
+    SHIFT.setdefault(singer, []).append(np.mean([m + transpose + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE for w in lyr for _, m, _, _ in w['syl']])
+                                        - (69 + 12 * np.log2(np.median(f0[f0 > 0]) / 440)))
     tw = [w for w in tw if norm(w['w'])]
     assert [norm(w['w']) for w in tw] == [norm(w['word']) for w in lyr], ([w['w'] for w in tw], [w['word'] for w in lyr])
     nfr = len(f0); peak = rms.max(); sm = np.convolve(rms, np.ones(3) / 3, 'same')
@@ -77,7 +101,7 @@ def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detu
         v = np.where(f0[a:b] > 0)[0]
         v0, v1 = (a + v[0], a + v[-1] + 1) if len(v) else (a, b)
         T = song.t_of(bar, boff) + time_jit; D = beats * song.BEAT
-        plan.append(dict(a=a, b=b, v0=v0, v1=v1, midi=midi + transpose + S_['tr'] + TRANSPOSE + detune, T=T, D=D,
+        plan.append(dict(a=a, b=b, v0=v0, v1=v1, midi=midi + transpose + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE + detune, T=T, D=D,
                          on_out=min((v0 - a) * HOP, .075), co_out=min((b - v1) * HOP, .09), word=word, first=first, txt=stxt))
     for i, p in enumerate(plan):
         start = p['T'] - p['on_out']
@@ -97,12 +121,28 @@ def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detu
         gl = min(.06, .3 * p['D']); glide = np.clip(tt / gl, 0, 1); glide = glide * glide * (3 - 2 * glide)   # quick scoop on short notes
         m = from_m + (p['midi'] - from_m) * glide
         m = m + np.clip((tt - .22) / .3, 0, 1) * .28 * np.sin(2 * np.pi * 5.6 * tt)
+        # a real singer never holds a note dead still: slow random pitch drift (~±8 cents) and a little loudness shimmer
+        rg = np.random.RandomState(abs(hash((bar, i, singer))) % 2 ** 31)
+        def drift(n, cut):
+            w = rg.randn(n + 64); k = np.exp(-np.arange(64) / cut); y = np.convolve(w, k / np.sqrt((k ** 2).sum()), 'same')[32:32 + n]; return y
+        hold = np.clip((tt - .12) / .25, 0, 1)
+        m = m + hold * .08 * drift(len(m), 14)
+        Sx = Sx + (hold * .06 * drift(len(m), 10))[:, None]
         vf = F > 0
         if vf.sum() > 3:
             sem = 12 * np.log2(F[vf] / np.median(F[vf])); m[vf] += np.clip(sem * .18, -.35, .35)
         track.write(i0, np.where(vf, 440 * 2 ** ((m - 69) / 12), 0.0), Sx, A)
         if p['first']: words_out.append({'w': p['word'], 's': round(p['T'], 3), 'e': None, 'bar': bar, 'who': singer})
         words_out[-1]['e'] = round(p['T'] + nuc_out + p['co_out'], 3)
+
+SCALE = [0, 2, 4, 5, 7, 9, 11]
+def harmony(spec, steps):
+    """move every written note (C major) by diatonic scale steps, e.g. -2 = a third below"""
+    if not steps: return spec
+    def mv(mo):
+        m = int(mo.group(1)); o, pc = divmod(m, 12); i = SCALE.index(pc) if pc in SCALE else SCALE.index(pc - 1)
+        j = i + steps; return f':{(o + j // 7) * 12 + SCALE[j % 7]}/' if mo.group(0)[0] == ':' else f',{(o + j // 7) * 12 + SCALE[j % 7]}/'
+    return re.sub(r'[:,](\d+)/', mv, spec)
 
 def speak_line(bar, beat, who, text, rate, pitch, out, words_out):
     x, tw = tts_wav(text, song.SINGERS[who]['voice'], rate, pitch)
@@ -120,7 +160,8 @@ if __name__ == '__main__':
         if not lo <= bar <= hi: continue
         singers = who.split('+')
         for k, s in enumerate(singers):                # a group line: each singer a hair late / off, like real people
-            sing_line(text, spec, bar, s, tracks[s], words, key, detune=(0, .06, -.05)[k], time_jit=(0, .014, .022)[k])
+            sp = harmony(spec, getattr(song, 'HARMONY', {}).get(s, 0)) if len(singers) > 1 else spec
+            sing_line(text, sp, bar, s, tracks[s], words, key, detune=(0, .06, -.05)[k], time_jit=(0, .014, .022)[k])
         print('sang', bar, who, text, flush=True)
     spoken = {s: np.zeros(int(song.DUR * SR)) for s in song.SINGERS}
     for bar, beat, who, text, rate, pitch in song.SPOKEN:
@@ -132,4 +173,5 @@ if __name__ == '__main__':
         sp = pk(spoken[s]) * .8 if np.abs(spoken[s]).max() > 0 else spoken[s]
         sf.write(f'build/voc_{s}.wav', sung + sp, SR)
     json.dump(words, open('build/words.json', 'w'), indent=0)
+    for k, v in SHIFT.items(): print(f'{k:7s} vocoder pitch shift per line: median {np.median(v):+.1f} st, worst {max(v, key=abs):+.1f} st')
     print('words', len(words), 'dur', round(song.DUR, 2))

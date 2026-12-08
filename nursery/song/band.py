@@ -27,7 +27,7 @@ def chord_at(bar, beat):
         if c[0] <= beat + 1e-6: cur = c
     off, q = song.DEG[cur[1]]
     if cur[1] == 'V7of': key = 0                          # the pivot chord is spelled in the old key
-    return 48 + key + off, q
+    return 48 + song.KEY + key + off, q
 def voicing(root, q, lo=60):
     pcs = [(root + i) % 12 for i in QUAL[q]]; return [m for m in range(lo, lo + 12) if m % 12 in pcs]
 
@@ -41,8 +41,8 @@ for bar in range(1, song.NBARS + 1):
     name, key, i = song.section(bar); t0 = song.t_of(bar)
     verse, brk = name.startswith('v'), name.startswith('break')
     if name == 'intro':                                   # sneaky tiptoe: staccato pizzicato + bassoon, woodblocks
-        r, q = chord_at(bar, 0); tones = voicing(r, q, 60)
-        pat = [tones[0], None, tones[1], None, tones[2], None, tones[1], None] if bar < 4 else [71, None, 67, None, 65, None]
+        r, q = chord_at(bar, 0); tones = voicing(r, q, 55)
+        pat = [tones[0], None, tones[1], None, tones[2], None, tones[1], None] if bar < 4 else [m + song.KEY if m else None for m in (71, None, 67, None, 65, None)]
         for k, m in enumerate(pat):
             if m: note(PIZ, t0 + k * B / 2, m, .12, 105); note(GLK, t0 + k * B / 2, m + 12, .1, 45)
         for k in range(4 if bar < 4 else 3): note(BSN, t0 + k * B, r - 12 + (7 if k % 2 else 0), .18, 95)
@@ -81,17 +81,17 @@ for bar in range(1, song.NBARS + 1):
 # melody doubling: glockenspiel an octave up under the singing, xylophone takes the tune in the breaks
 for bar, who, text, spec, key in song.SUNG:
     for w in song.parse_notes(spec):
-        for s, m, bo, d in w['syl']: note(GLK, song.t_of(bar, bo), m + key + 12, min(d * B, .5), 34 if song.section(bar)[0] != 'v4' else 46)
+        for s, m, bo, d in w['syl']: note(GLK, song.t_of(bar, bo), m + key + song.KEY + 12, min(d * B, .5), 34 if song.section(bar)[0] != 'v4' else 46)
 TUNE = [s for s in song.SUNG if 5 <= s[0] <= 8]          # first four lines of the verse melody
 for a, b_, name, key in song.SECTIONS:
     if name.startswith('break') or name == 'outro':
         for k, (bar, who, text, spec, _) in enumerate(TUNE[:4 if name != 'outro' else 2]):
             for w in song.parse_notes(spec):
-                for s, m, bo, d in w['syl']: note(XYL, song.t_of(a + k, bo), m + key + 12, min(d * B, .4), 95)
+                for s, m, bo, d in w['syl']: note(XYL, song.t_of(a + k, bo), m + key + song.KEY + 12, min(d * B, .4), 95)
 # pickup glock run into each verse
 for bar in (5, 17, 29, 41):
     key = song.section(bar)[1]
-    for k, m in enumerate((67, 69, 71)): note(GLK, song.t_of(bar - 1, 3.25 + k * .25), m + key + 12, .2, 70 if bar > 5 else 0)
+    for k, m in enumerate((67, 69, 71)): note(GLK, song.t_of(bar - 1, 3.25 + k * .25), m + key + song.KEY + 12, .2, 70 if bar > 5 else 0)
 
 def write_midi(path):
     mf = mido.MidiFile(type=1, ticks_per_beat=960)
@@ -206,7 +206,7 @@ if __name__ == '__main__':
           'bars': [round(song.t_of(b), 4) for b in range(1, song.NBARS + 2)],
           'sections': [{'name': n, 'bar0': a, 'bar1': b, 'key': k, 't0': round(song.t_of(a), 4), 't1': round(song.t_of(b + 1), 4)} for a, b, n, k in song.SECTIONS],
           'lines': [{'bar': b, 'who': w, 'text': tx, 't0': round(song.t_of(b), 4), 't1': round(song.t_of(b + 1), 4),
-                     'notes': [[s, m + k, round(song.t_of(b, o), 4), round(d * B, 4)] for wd in song.parse_notes(sp) for s, m, o, d in wd['syl']]}
+                     'notes': [[s, m + k + song.KEY, round(song.t_of(b, o), 4), round(d * B, 4)] for wd in song.parse_notes(sp) for s, m, o, d in wd['syl']]}
                     for b, w, tx, sp, k in song.SUNG],
           'spoken': [{'bar': b, 'beat': bt, 'who': w, 'text': tx, 't': round(song.t_of(b, bt), 4)} for b, bt, w, tx, *_ in song.SPOKEN],
           'events': [{'bar': b, 'beat': bt, 'kind': k, 't': round(song.t_of(b, bt), 4)} for b, bt, k in song.EVENTS],

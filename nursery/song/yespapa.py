@@ -1,9 +1,10 @@
 """Episode 1 song: "Cherry, Cherry, Yes Papa" (traditional rhyme, our own melody + arrangement).
-C major, 100 BPM, 52 bars (~2:07). The last verse modulates up to D.
+G major (KEY = -5 from the written C), 100 BPM, 52 bars (~2:07). The last verse modulates up a tone (to A).
 Everything in the episode is timed from this file: who sings what on which bar, chords, sections, SFX events.
 Note syntax per line: 'syl-la-bles:midi/beats,...'  ('_:0/beats' = rest). Melody is written in Cherry's register;
 each singer's own transpose (SINGERS) is added when sung (Papa sings an octave down)."""
 BPM = 100
+KEY = -5          # whole song transposed from the written C (G major: a natural range for the TTS voices)
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 PRE = 0.30
@@ -16,10 +17,11 @@ def t_of(bar, beat=0.0):
     return PRE + ((bar - 1) * 4 + beat) * BEAT
 
 # TTS voice per singer; tr = semitones added to the written melody; f0 = pitch-analysis range for that voice
+# pitch='auto': the TTS is asked to speak nearer the sung range, so the vocoder shifts it less (less buzzy / chipmunk)
 SINGERS = {
-    'cherry': dict(voice='en-US-AnaNeural',   rate='-6%', tr=0,   f0=(110, 800)),
-    'papa':   dict(voice='en-US-GuyNeural',   rate='-4%', tr=-12, f0=(60, 400)),
-    'mommy':  dict(voice='en-US-JennyNeural', rate='-6%', tr=0,   f0=(90, 600)),
+    'cherry': dict(voice='en-US-AnaNeural',   rate='-6%', tr=0,   f0=(110, 800), pitch='auto'),
+    'papa':   dict(voice='en-US-GuyNeural',   rate='-4%', tr=-12, f0=(60, 400),  pitch='auto'),
+    'mommy':  dict(voice='en-US-JennyNeural', rate='-6%', tr=0,   f0=(90, 600),  pitch='auto'),
 }
 
 # ---- the 8 melody slots of a verse (one line per bar). Chords per slot: I  IV  ii  V | I  IV  ii-V  I
@@ -82,6 +84,7 @@ V4 = verse(41, 2, [                                   # healthy happy ending, ke
     ('cherry+papa+mommy', "Ha! Ha! Ha!",  LAUGH),
 ])
 SUNG = V1 + V2 + V3 + V4          # (bar, who, text, spec, key)
+HARMONY = {'mommy': -2}           # in group lines Mommy sings a diatonic third (2 scale steps) under the tune
 
 # sections: (first bar, last bar, name, key)
 SECTIONS = [(1, 4, 'intro', 0), (5, 12, 'v1', 0), (13, 16, 'break1', 0), (17, 24, 'v2', 0), (25, 28, 'break2', 0),
