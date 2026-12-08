@@ -297,7 +297,7 @@ SCENE = dict(
     cloth=[('dress', ['dress'], dict(scale={'thigh.L': .15, 'thigh.R': .15, 'shin.L': 0, 'shin.R': 0, 'fore.L': 0, 'fore.R': 0, 'hand.L': 0, 'hand.R': 0, 'head': .2}, power=5.0, sleeve=True))],
     rigid=[('collar', ['white'], 'spine'), ('shoe0', ['shoe'], 'shin.L'), ('shoe1', ['shoe'], 'shin.R'), ('sock0', ['white'], 'shin.L'), ('sock1', ['white'], 'shin.R')],
     head_parts=[('hair', ['hair']), ('tie0', ['yellow']), ('tie1', ['yellow']), ('brow0', ['brow']), ('brow1', ['brow'])],
-    hide_box=(.215, .47, .108), star=True, lash_flicks=3, lash_scale=1.0, height=1.0, poses={},
+    hide_box=(.215, .47, .108), star='cherry', lash_flicks=3, lash_scale=1.0, height=1.0, poses={},
 )
 
 if __name__ == '__main__':

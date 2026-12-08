@@ -195,6 +195,26 @@ class Char:
         bm.to_mesh(me); bm.free(); me.materials.append(mat); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
         ob = bpy.data.objects.new(f'{self.id}_{name}', me); sc.collection.objects.link(ob); ob.parent = parent; self.objs.append(ob); return ob
     def star(self):
+        if self.S.get('star') == 'cherry': return self.cherry_badge()
+        return self.star5()
+    def cherry_badge(self):
+        """tiny CherryBop twin-cherry badge on the chest (replaces the old star)"""
+        red = principled(f'{self.id}_cherry', '#e8243f', Roughness=.2, **{'Coat Weight': 1.0, 'Coat Roughness': .03})[0]
+        grn = principled(f'{self.id}_stem', '#5fae3a', Roughness=.35)[0]
+        root = bpy.data.objects.new(f'{self.id}_star', None); sc.collection.objects.link(root); root.parent = self.root
+        root.location = (0, -.121, .445); root.rotation_euler = (math.radians(-20), 0, 0); root.scale = (1.7,) * 3; self.star_ob = root
+        wh = principled(f'{self.id}_patch', '#fffaf2', Roughness=.6, **{'Sheen Weight': .5})[0]
+        pt = self.uv_sphere('patch', 1, wh, root, seg=48, rings=24); pt.location = (0, .002, .002); pt.scale = (.024, .0035, .024)
+        for x, z, r in ((-.0115, -.006, .0105), (.0115, -.009, .0098)):
+            ob = self.uv_sphere(f'badge{x > 0}', r, red, root, seg=32, rings=20); ob.location = (x, -.004, z); ob.scale = (1, .55, 1)
+        cu = bpy.data.curves.new(f'{self.id}_bstem', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .0014; cu.bevel_resolution = 3
+        for x0, z0 in ((-.0115, .003), (.0115, 0)):
+            sp = cu.splines.new('POLY'); sp.points.add(2)
+            for p, q in zip(sp.points, [(x0, -.006, z0), (x0 * .5, -.006, .013), (.002, -.006, .02)]): p.co = (*q, 1)
+        cu.materials.append(grn); so = bpy.data.objects.new(f'{self.id}_bstem', cu); sc.collection.objects.link(so); so.parent = root; self.objs.append(so)
+        lf = self.uv_sphere('bleaf', 1, grn, root, seg=24, rings=12); lf.location = (.008, -.006, .022); lf.scale = (.008, .0015, .0035); lf.rotation_euler = (0, math.radians(-20), 0)
+        return root
+    def star5(self):
         me = bpy.data.meshes.new(f'{self.id}_star'); bm = bmesh.new(); vs = []
         for k in range(10):
             a = math.pi / 2 + k * math.pi / 5; r = .025 if k % 2 == 0 else .011; vs.append(bm.verts.new((r * math.cos(a), 0, r * math.sin(a))))
