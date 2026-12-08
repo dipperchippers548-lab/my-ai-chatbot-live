@@ -13,7 +13,8 @@ N_FR = int(song.DUR / HOP) + 1
 TRANSPOSE = 0            # semitones on top of everything (env TRANSPOSE)
 
 def tts_wav(text, voice, rate='-6%', pitch='+0Hz'):
-    key = re.sub(r'[^a-z0-9]+', '_', f'{voice}_{rate}_{pitch}_{text}'.lower()).strip('_')[:90]
+    import hashlib
+    key = re.sub(r'[^a-z0-9]+', '_', f'{voice}_{rate}_{pitch}_{text}'.lower()).strip('_')[:80] + '_' + hashlib.md5(text.encode()).hexdigest()[:6]   # punctuation changes how it's said
     mp3, wav, js = f'build/tts/{key}.mp3', f'build/tts/{key}.wav', f'build/tts/{key}.json'
     if not os.path.exists(js):
         words = synth(text, voice, mp3, rate, pitch); json.dump(words, open(js, 'w'))
