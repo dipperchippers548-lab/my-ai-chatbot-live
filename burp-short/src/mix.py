@@ -107,7 +107,7 @@ put(sfx, R('burps', 2.3, .55, fout=.15), F(2.42), .75)                          
 put(sfx, R('crash', .1, 1.7, fout=.7), F(6.55), .55)                                          # waiter drops a tray
 put(sfx, R('burplong', .1, 1.5, fout=.4), F(17.2), 1.0); put(sfx, R('glass', 0, 1.6, fout=.5), F(17.75), .7)   # BURP -> windows shatter
 put(sfx, R('crash', 3.6, 1.6, fout=.6), F(20.85), .6)                                         # chandelier falls on table six
-put(sfx, dun(), F(33.18) - .08, .4)                                                            # Wait. Fuck.
+# (no dun: user removed it)
 put(sfx, R('boom', 0, 3.0, fout=1.2), F(52.37), 1.0); put(sfx, R('burplong', .1, 1.4, fout=.4), F(52.37), .85)   # BOOM -> restaurant gone
 
 import os
