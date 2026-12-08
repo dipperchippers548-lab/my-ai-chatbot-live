@@ -219,6 +219,17 @@ def nail_mask(P, s):
         m |= (np.abs(q @ d) < .0062) & (np.abs(q @ np.cross(d, n)) < (.0062 if i < 4 else .0078)) & (np.abs(q @ n) < .0045)
     return m
 
+def torso_sdf(g):
+    d = union([ellipsoid(g, (0, 0, .33), (.115, .095, .1)), ellipsoid(g, (0, -.012, .4), (.12, .1, .1)),
+               ellipsoid(g, (0, 0, .47), (.11, .085, .07))], .05)
+    return smin(d, round_cone(g, (0, .006, .47), (0, .012, .6), .053, .047), .03)
+def arm_sdf(g, s):
+    S, E, W = S_[s], E_[s], W_[s]
+    return union([sphere(g, S, .056), round_cone(g, S, E, .055, .046), round_cone(g, E, W, .046, .036), sphere(g, W + (W - E) * .5, .045)], .022)
+def armness(v):
+    """0 = torso skin, 1 = arm skin (whichever sculpted part is nearer): keeps the side of the chest from following a raised arm"""
+    P = Pts(np.asarray(v, F)); return ss(-.015, .015, torso_sdf(P) - np.minimum(arm_sdf(P, 1), arm_sdf(P, -1))).astype(F)
+
 def body(step=.0018):
     g = Grid([-.34, -.15, 0], [.34, .14, .66], step)
     d = union([ellipsoid(g, (0, 0, .33), (.115, .095, .1)), ellipsoid(g, (0, -.012, .4), (.12, .1, .1)),

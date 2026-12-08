@@ -124,7 +124,7 @@ POSES = {
 class Char:
     def __init__(self, cfg):
         self.id = cid = cfg['id']; GS = self.GS = load_shapes(cfg['kind']); S = self.S = GS.SCENE; D = self.D = np.load(cfg['npz']); C = S['colors']
-        self.base_rot = cfg.get('rot', 0); self.objs = []
+        self.base_rot = cfg.get('rot', 0); self.objs = []; self.extra = {}
         M = self.M = {'skin': skin_mat(f'{cid}_skin', C), 'face': skin_mat(f'{cid}_face', C, S['blush']), 'hair': hair_mat(f'{cid}_hair', C), 'eye': EYE,
                       'lip': principled(f'{cid}_lip', C['lip'], Roughness=.3, **{'Subsurface Weight': .3, 'Subsurface Scale': .01})[0],
                       'lash': principled(f'{cid}_lash', C['lash'], Roughness=.5)[0], 'brow': principled(f'{cid}_brow', C['brow'], Roughness=.55)[0], **SHARED}
@@ -265,19 +265,24 @@ class Char:
             m = np.clip((np.abs(P[:, 0]) - .085) / .05, 0, 1); m = m * m * (3 - 2 * m)
             t = np.clip((.445 - P[:, 2]) / .03, 0, 1) * np.clip((.15 - np.abs(P[:, 0])) / .025, 0, 1); t = np.maximum(t, np.clip((.415 - P[:, 2]) / .02, 0, 1)); m = m * (1 - t * t * (3 - 2 * t))
             for n in ('upper.L', 'upper.R'): W[:, names.index(n)] *= m
-            # above the waist the dress copies the weights of the skin right under it, so the sleeves travel with the arms
-            # (the skin never pokes out); the loose skirt keeps the smooth scheme above
-            from scipy.spatial import cKDTree
-            BV = np.asarray(self.D['body:v'], np.float64); Q = BV[cKDTree(BV).query(P)[1]]
-            Wq = 1 / np.maximum(np.stack([seg_dist(Q, arm.bones[n].head_local, arm.bones[n].tail_local) for n in names], 1), .004) ** 7.0
-            for j, n in enumerate(names):
-                if n.startswith('f') and n[1].isdigit(): Wq[:, j] = 0
-            tq = np.clip((P[:, 2] - .40) / .04, 0, 1); tq = (tq * tq * (3 - 2 * tq))[:, None]
-            W = W / W.sum(1, keepdims=True) * (1 - tq) + Wq / Wq.sum(1, keepdims=True) * tq
         ak = f"{ob.get('src', '')}:arm"; am = self.S.get('arm_mask')
-        if ak in self.D:   # per-vertex arm / torso split worked out from the sculpt
+        if ak not in self.D and hasattr(self.GS, 'armness') and ob.get('src') in ('body', 'dress'):
+            # shoulder: skin and dress get their weights from the SAME function of position (how far inside the arm vs the
+            # chest the point sits), so near the shoulder cloth and skin bend identically and the skin can't poke through
+            AM = self.GS.armness(P); isarm = np.array([n.split('.')[0] in ('upper', 'fore', 'hand') or (n[0] == 'f' and n[1].isdigit()) for n in names])
+            Wn = W / np.maximum(W.sum(1, keepdims=True), 1e-30)
+            Wt = np.where(isarm, 0, Wn); Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-30)
+            if ob.get('src') == 'dress':     # the sleeve is only ever upper arm
+                Wa = np.zeros_like(W); Wa[:, names.index('upper.L')] = P[:, 0] > 0; Wa[:, names.index('upper.R')] = P[:, 0] <= 0
+                up = np.clip((P[:, 2] - .35) / .05, 0, 1); up = up * up * (3 - 2 * up); AMd = AM * up
+                W = Wn * (1 - up)[:, None] + (Wa * AMd[:, None] + Wt * (1 - AMd)[:, None]) * up[:, None]
+            else:
+                Wa = np.where(isarm, Wn, 0); Wa /= np.maximum(Wa.sum(1, keepdims=True), 1e-30)
+                W = Wa * AM[:, None] + Wt * (1 - AM)[:, None]
+        elif ak in self.D:
+            AM = self.D[ak]   # per-vertex arm / torso split worked out from the sculpt
             armb = [j for j, n in enumerate(names) if n.split('.')[0] in ('upper', 'fore', 'hand') or (n[0] == 'f' and n[1].isdigit())]
-            for j in armb: W[:, j] *= self.D[ak]
+            for j in armb: W[:, j] *= AM
             if ob.get('src') == 'shirt':   # a T-shirt has nothing below the elbow
                 for j in armb:
                     if not names[j].startswith('upper'): W[:, j] = 0
