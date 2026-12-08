@@ -2,23 +2,25 @@
 
 Traditional rhyme (public domain). Our own arrangement, staging and jokes; we do not copy any other channel's shots.
 
-- **Length:** about 2:00. Mascot intro (Bip & Bop), then 4 verses with short dance breaks, then the end screen.
-- **Tempo:** 100 BPM, C major, bouncy. Same instruments as the intro (marimba, xylophone, pizzicato, glockenspiel) plus the vocal.
+- **Length:** about 2:07 (song), after the mascot intro. 4 verses with short dance breaks, then the end screen.
+- **Cast:** Cherry, Papa and Mommy only. Bip & Bop are the channel logo and appear only in the intro, like CoComelon's watermelon.
+- **Vocals:** code-sung. TTS voices are re-timed and re-pitched onto the melody by the Bubble Song engine (`nursery/song/sing.py`). Cherry is AnaNeural, Papa is GuyNeural (an octave down), Mommy is JennyNeural.
+- **Tempo:** 100 BPM, C major, bouncy, with a key change up to D for the last verse. Same instruments as the intro (marimba, xylophone, pizzicato, glockenspiel) plus the vocal.
 - **Set:** Cherry's kitchen at night: moon in the window, counter, sugar jar, cookie jar, cake on a stand, warm lamp light.
 
 ## Song structure
 
-| Part | Bars | Content |
+| Bars | Part | Content |
 |---|---|---|
-| Intro | — | Mascot intro (existing), then the kitchen establishing shot as the music starts |
-| Verse 1 | 8 | Cherry + Papa: **sugar** (classic) |
-| Break | 4 | Dance: Cherry + Papa groove and clap |
-| Verse 2 | 8 | Bip & Bop + Papa: **cookies** |
-| Break | 4 | Dance |
-| Verse 3 | 8 | Twist: **Mommy catches Daddy** eating cake ("Daddy, Daddy / Yes, Mommy") |
-| Break | 4 | Dance, everyone |
-| Verse 4 | 8 | Healthy ending: **eating cherries? Yes Papa!** Everyone sings along and dances |
-| Outro | — | End screen: Cherry waves, mascots bounce, "Subscribe" and next-video tiles |
+| 1–4 | Intro | Sneaky tiptoe music: Cherry sneaks to the sugar jar. Lamp click and freeze on bar 4 |
+| 5–12 | Verse 1 | Papa + Cherry: **sugar** (classic) |
+| 13–16 | Break | "Let's dance!" Cherry + Papa groove and clap |
+| 17–24 | Verse 2 | Mommy + Cherry: **cookies** |
+| 25–28 | Break | "Dance with me, Mommy!" |
+| 29–36 | Verse 3 | Twist: **Mommy catches Daddy** eating cake ("Daddy, Daddy / Yes, Mommy") |
+| 37–40 | Break | "Everybody dance!" (pivot chord into D) |
+| 41–48 | Verse 4 (in D) | Healthy ending: "Eating cherries? **Yes**, Papa!" / "Yummy, yummy? Yes, Mommy!" / everyone: "Happy tummy! Ha ha ha!" |
+| 49–52 | Outro | "Bye bye!" End screen: Cherry waves, "Subscribe" and next-video tiles |
 
 ## Verse 1 — shot by shot (verses 2–4 follow the same pattern)
 
