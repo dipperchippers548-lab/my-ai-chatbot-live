@@ -2,3 +2,4 @@ node_modules/
 build/
 __pycache__/
 out/sheet_r/
+out/sheet_r_*/

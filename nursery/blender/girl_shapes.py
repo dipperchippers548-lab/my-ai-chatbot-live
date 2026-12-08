@@ -285,6 +285,21 @@ def socks(step=.0014):
         out.append(g.mesh(d))
     return out
 
+# ---------- how the scene builder should assemble her ----------
+SCENE = dict(
+    kind='girl',
+    colors=dict(skin='#ffc3a3', blush='#ff8a8e', hair='#4e2510', hair_dark='#4a220e', hair_light='#5e2d14', strand='#8a4220', brow='#8a5030', lip='#ec7f80', lash='#2a1409'),
+    mats={'dress': ('#ff4f63', 'cloth'), 'white': ('#fbfbf8', 'soft'), 'shoe': ('#ff3d54', 'shiny'), 'yellow': ('#ffc928', 'gloss')},
+    palette=[('#f6c19c', 'skin'), ('#8a4626', 'hair'), ('#ff4f63', 'dress'), ('#ffc928', 'bobbles'), ('#7d4a22', 'eyes'), ('#fbfbf8', 'collar')],
+    blush=[((.098, -.155, -.068), .075, .8), ((-.098, -.155, -.068), .075, .8), ((0, -.215, -.047), .03, .35)],
+    head_scale=1.12, head_lift=.175 * .12,
+    bones=[('hips', (0, 0, .27), (0, 0, .4), None), ('spine', (0, 0, .4), (0, 0, .5), 'hips'), ('head', (0, 0, .5), (0, 0, .7), 'spine')],
+    cloth=[('dress', ['dress'], dict(scale={'thigh.L': .15, 'thigh.R': .15, 'shin.L': 0, 'shin.R': 0, 'fore.L': 0, 'fore.R': 0, 'hand.L': 0, 'hand.R': 0, 'head': .2}, power=5.0, sleeve=True))],
+    rigid=[('collar', ['white'], 'spine'), ('shoe0', ['shoe'], 'shin.L'), ('shoe1', ['shoe'], 'shin.R'), ('sock0', ['white'], 'shin.L'), ('sock1', ['white'], 'shin.R')],
+    head_parts=[('hair', ['hair']), ('tie0', ['yellow']), ('tie1', ['yellow']), ('brow0', ['brow']), ('brow1', ['brow'])],
+    hide_box=(.215, .47, .108), star=True, lash_flicks=3, lash_scale=1.0, height=1.0, poses={},
+)
+
 if __name__ == '__main__':
     t0 = time.time(); out = {}
     def put(name, vf, mat=None):
