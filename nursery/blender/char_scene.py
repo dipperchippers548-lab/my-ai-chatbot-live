@@ -265,6 +265,15 @@ class Char:
             m = np.clip((np.abs(P[:, 0]) - .085) / .05, 0, 1); m = m * m * (3 - 2 * m)
             t = np.clip((.445 - P[:, 2]) / .03, 0, 1) * np.clip((.15 - np.abs(P[:, 0])) / .025, 0, 1); t = np.maximum(t, np.clip((.415 - P[:, 2]) / .02, 0, 1)); m = m * (1 - t * t * (3 - 2 * t))
             for n in ('upper.L', 'upper.R'): W[:, names.index(n)] *= m
+            # above the waist the dress copies the weights of the skin right under it, so the sleeves travel with the arms
+            # (the skin never pokes out); the loose skirt keeps the smooth scheme above
+            from scipy.spatial import cKDTree
+            BV = np.asarray(self.D['body:v'], np.float64); Q = BV[cKDTree(BV).query(P)[1]]
+            Wq = 1 / np.maximum(np.stack([seg_dist(Q, arm.bones[n].head_local, arm.bones[n].tail_local) for n in names], 1), .004) ** 7.0
+            for j, n in enumerate(names):
+                if n.startswith('f') and n[1].isdigit(): Wq[:, j] = 0
+            tq = np.clip((P[:, 2] - .40) / .04, 0, 1); tq = (tq * tq * (3 - 2 * tq))[:, None]
+            W = W / W.sum(1, keepdims=True) * (1 - tq) + Wq / Wq.sum(1, keepdims=True) * tq
         ak = f"{ob.get('src', '')}:arm"; am = self.S.get('arm_mask')
         if ak in self.D:   # per-vertex arm / torso split worked out from the sculpt
             armb = [j for j, n in enumerate(names) if n.split('.')[0] in ('upper', 'fore', 'hand') or (n[0] == 'f' and n[1].isdigit())]
