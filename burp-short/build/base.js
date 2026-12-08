@@ -14,7 +14,7 @@ const noise1 = t => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f
 const CAP = []; { let cur = null;
   WORDS.forEach((w, i) => { const s = F(w.s), e = F(w.e), txt = w.w.replace(/\.\.\.|[.,]/g, '').toUpperCase();
     if (!cur || cur.n >= 3 || cur.brk || s - cur.e > .25) { cur = { s, e, text: txt, n: 1 }; CAP.push(cur); } else { cur.text += ' ' + txt; cur.e = e; cur.n++; }
-    cur.brk = /[.,!?]$|\.\.\.$/.test(w.w); });
+    cur.brk = /[.,!?]["']?$|\.\.\.$/.test(w.w); });
   CAP.forEach((c, i) => c.end = i + 1 < CAP.length ? CAP[i + 1].s : DUR); }
 window.captionChunks = CAP;
 
