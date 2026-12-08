@@ -4,8 +4,8 @@ Traditional rhyme (public domain). Our own arrangement, staging and jokes; we do
 
 - **Length:** about 2:07 (song), after the mascot intro. 4 verses with short dance breaks, then the end screen.
 - **Cast:** Cherry, Papa and Mommy only. Bip & Bop are the channel logo and appear only in the intro, like CoComelon's watermelon.
-- **Vocals:** code-sung. TTS voices are re-timed and re-pitched onto the melody by the Bubble Song engine (`nursery/song/sing.py`). Cherry is AnaNeural, Papa is GuyNeural (an octave down), Mommy is JennyNeural.
-- **Tempo:** 100 BPM, C major, bouncy, with a key change up to D for the last verse. Same instruments as the intro (marimba, xylophone, pizzicato, glockenspiel) plus the vocal.
+- **Vocals:** code-sung. TTS voices are re-timed and re-pitched onto the melody by the Bubble Song engine (`nursery/song/sing.py`). Cherry is AnaNeural, Papa is GuyNeural (an octave down), Mommy is AvaNeural. Each has one fixed pitch for the whole song.
+- **Tempo:** 100 BPM, A major, bouncy. No key change. A narrow, chant-like tune so every voice stays at its normal pitch. Same instruments as the intro (marimba, xylophone, pizzicato, glockenspiel) plus the vocal.
 - **Set:** Cherry's kitchen at night: moon in the window, counter, sugar jar, cookie jar, cake on a stand, warm lamp light.
 
 ## Song structure
@@ -18,8 +18,8 @@ Traditional rhyme (public domain). Our own arrangement, staging and jokes; we do
 | 17–24 | Verse 2 | Mommy + Cherry: **cookies** |
 | 25–28 | Break | "Dance with me, Mommy!" |
 | 29–36 | Verse 3 | Twist: **Mommy catches Daddy** eating cake ("Daddy, Daddy / Yes, Mommy") |
-| 37–40 | Break | "Everybody dance!" (pivot chord into D) |
-| 41–48 | Verse 4 (in D) | Healthy ending: "Eating cherries? **Yes**, Papa!" / "Yummy, yummy? Yes, Mommy!" / everyone: "Happy tummy! Ha ha ha!" |
+| 37–40 | Break | "Everybody dance!" |
+| 41–48 | Verse 4 | Healthy ending: "Eating cherries? **Yes**, Papa!" / "Yummy, yummy? Yes, Mommy!" / everyone: "Happy tummy! Ha ha ha!" |
 | 49–52 | Outro | "Bye bye!" End screen: Cherry waves, "Subscribe" and next-video tiles |
 
 ## Verse 1 — shot by shot (verses 2–4 follow the same pattern)

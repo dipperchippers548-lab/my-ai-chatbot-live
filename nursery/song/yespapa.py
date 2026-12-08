@@ -1,10 +1,10 @@
 """Episode 1 song: "Cherry, Cherry, Yes Papa" (traditional rhyme, our own melody + arrangement).
-Bb major (KEY = -2 from the written C), 100 BPM, 52 bars (~2:07). The last verse modulates up a tone (to C).
+A major (KEY = -3 from the written C), 100 BPM, 52 bars (~2:07). No key change: every voice stays in its own natural range.
 Everything in the episode is timed from this file: who sings what on which bar, chords, sections, SFX events.
 Note syntax per line: 'syl-la-bles:midi/beats,...'  ('_:0/beats' = rest). Melody is written in Cherry's register;
 each singer's own transpose (SINGERS) is added when sung (Papa sings an octave down)."""
 BPM = 100
-KEY = -2          # whole song transposed from the written C (Bb major): Cherry bright, Papa a friendly (not too deep) dad
+KEY = -3          # A major: the tune's middle sits right on Cherry's (295 Hz) and Papa's (150 Hz) natural speaking pitch
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 PRE = 0.30
@@ -17,7 +17,8 @@ def t_of(bar, beat=0.0):
     return PRE + ((bar - 1) * 4 + beat) * BEAT
 
 # TTS voice per singer; tr = semitones added to the written melody; f0 = pitch-analysis range for that voice
-# pitch='auto': the TTS is asked to speak nearer the sung range, so the vocoder shifts it less (less buzzy / chipmunk)
+# pitch: ONE fixed TTS pitch per character for the whole song ('auto' = aimed once at the middle of their sung range),
+# so each character always sounds like the same person at their normal pitch
 SINGERS = {
     'cherry': dict(voice='en-US-AnaNeural',   rate='-6%', tr=0,   f0=(110, 800), pitch='auto'),
     'papa':   dict(voice='en-US-GuyNeural',   rate='-4%', tr=-12, f0=(60, 400),  pitch='auto'),
@@ -25,17 +26,18 @@ SINGERS = {
 }
 
 # ---- the 8 melody slots of a verse (one line per bar). Chords per slot: I  IV  ii  V | I  IV  ii-V  I
-CALL1  = "{a}-{b}:67/.75,64/.25 {a}-{b}:67/.75,64/1.25"            # "Cher-ry, Cher-ry!"
-ANS1   = "Yes:67/1 {a}-{b}:69/.5,72/1.5"                             # "Yes, Pa-pa?"
-CALL2  = "{a}-{b}:65/.75,65/.25 {c}-{d}:69/.75,72/1.25"              # "Eat-ing su-gar?"
-CALL2S = "{a}-{b}:65/.75,65/.25 {c}:72/2"                            # "Eat-ing cake?"
-ANS2   = "{w}:71/1 {a}-{b}:67/.5,67/1.5"                             # "No, Pa-pa!"
-CALL3  = "{a}-{b}:64/.75,64/.25 {c}:67/2"                            # "Tell-ing lies?"
-CALL3L = "{a}-{b}:64/.75,64/.25 {c}-{d}:67/.75,69/1.25"              # "Yum-my, yum-my?"
-ANS3   = "{w}:72/1 {a}-{b}:69/.5,69/1.5"                             # "No, Pa-pa!"
-CALL4  = "O-pen:65/.75,65/.25 your:67/.75 mouth:71/1.25"             # "O-pen your mouth!"
-CALL4L = "{a}-{b}:65/.75,65/.25 {c}-{d}:67/.75,71/1.25"              # "Hap-py tum-my!"
-LAUGH  = "Ha:67/.75 Ha:72/.75 Ha:76/1.5"                             # "Ha! Ha! Ha!"
+# a narrow, chant-like tune (D4..A4 written, 7 semitones) so nobody's voice ever jumps far from its normal pitch
+CALL1  = "{a}-{b}:67/.75,64/.25 {a}-{b}:67/.75,64/1.25"            # "Cher-ry, Cher-ry!"   G E G E
+ANS1   = "Yes:65/1 {a}-{b}:65/.5,69/1.5"                             # "Yes, Pa-pa?"         F F A
+CALL2  = "{a}-{b}:65/.75,65/.25 {c}-{d}:67/.75,69/1.25"              # "Eat-ing su-gar?"     F F G A
+CALL2S = "{a}-{b}:65/.75,65/.25 {c}:69/2"                            # "Eat-ing cake?"       F F A
+ANS2   = "{w}:67/1 {a}-{b}:65/.5,62/1.5"                             # "No, Pa-pa!"          G F D
+CALL3  = "{a}-{b}:64/.75,64/.25 {c}:67/2"                            # "Tell-ing lies?"      E E G
+CALL3L = "{a}-{b}:64/.75,64/.25 {c}-{d}:67/.75,67/1.25"              # "Yum-my, yum-my?"     E E G G
+ANS3   = "{w}:69/1 {a}-{b}:65/.5,65/1.5"                             # "No, Pa-pa!"          A F F
+CALL4  = "O-pen:65/.75,65/.25 your:67/.75 mouth:67/1.25"             # "O-pen your mouth!"   F F G G
+CALL4L = "{a}-{b}:65/.75,65/.25 {c}-{d}:67/.75,67/1.25"              # "Hap-py tum-my!"      F F G G
+LAUGH  = "Ha:67/.75 Ha:65/.75 Ha:64/1.5"                             # "Ha! Ha! Ha!"         G F E (a giggle, falling)
 CH_VERSE = [[(0, 'I')], [(0, 'IV')], [(0, 'ii')], [(0, 'V7')], [(0, 'I')], [(0, 'IV')], [(0, 'ii'), (2, 'V7')], [(0, 'I')]]
 
 def verse(bar, key, lines):
@@ -73,7 +75,7 @@ V3 = verse(29, 0, [                                   # the twist: Mommy catches
     ('cherry+mommy', "Open your mouth!", CALL4),
     ('cherry+papa+mommy', "Ha! Ha! Ha!", LAUGH),
 ])
-V4 = verse(41, 2, [                                   # healthy happy ending, key change up to D
+V4 = verse(41, 0, [                                   # healthy happy ending
     ('papa',   "Cherry, Cherry!",   CALL1.format(**pa('Cher', 'ry'))),
     ('cherry', "Yes, Papa?",        ANS1.format(**pa('Pa', 'pa'))),
     ('papa',   "Eating cherries?",  CALL2.format(a='Eat', b='ing', c='cher', d='ries')),
@@ -88,11 +90,11 @@ HARMONY = {'mommy': -2}           # in group lines Mommy sings a diatonic third 
 
 # sections: (first bar, last bar, name, key)
 SECTIONS = [(1, 4, 'intro', 0), (5, 12, 'v1', 0), (13, 16, 'break1', 0), (17, 24, 'v2', 0), (25, 28, 'break2', 0),
-            (29, 36, 'v3', 0), (37, 40, 'break3', 0), (41, 48, 'v4', 2), (49, 52, 'outro', 2)]
+            (29, 36, 'v3', 0), (37, 40, 'break3', 0), (41, 48, 'v4', 0), (49, 52, 'outro', 0)]
 def section(bar):
     for a, b, n, k in SECTIONS:
         if a <= bar <= b: return n, k, bar - a
-    return 'outro', 2, 0
+    return 'outro', 0, 0
 
 # chords: bar -> [(beat, degree)]; degrees are resolved in the section's key
 CHORDS = {}
@@ -103,7 +105,6 @@ for a, b, n, k in SECTIONS:
         elif n.startswith('break'): CHORDS[bar] = [[(0, 'I')], [(0, 'IV')], [(0, 'ii'), (2, 'V7')], [(0, 'I'), (2, 'V7')]][i]
         elif n == 'intro': CHORDS[bar] = [[(0, 'I')], [(0, 'IV')], [(0, 'I')], [(0, 'V7')]][i]
         else: CHORDS[bar] = [[(0, 'I')], [(0, 'IV'), (2, 'V7')], [(0, 'I')], [(0, 'I')]][i]
-CHORDS[40] = [(0, 'I'), (2, 'V7of')]               # pivot into D: an A7 on beats 3-4
 DEG = {'I': (0, 'maj'), 'IV': (5, 'maj'), 'ii': (2, 'min'), 'V7': (7, 'dom7'), 'vi': (9, 'min'), 'V7of': (9, 'dom7')}
 
 # spoken lines: (bar, beat, who, text, rate, pitch)

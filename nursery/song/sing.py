@@ -61,20 +61,18 @@ def tts_pitch(singer):
         notes = [m + k + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE for b, who, t, sp, k in song.SUNG if singer in who.split('+')
                  for w in song.parse_notes(sp) for _, m, _, _ in w['syl']]
         target = 440 * 2 ** ((np.median(notes) - 69) / 12)
-        x, _ = tts_wav("Cherry, Cherry, yes Papa, eating sugar, no Papa.", S_['voice'], S_['rate'])
-        f0, _ = pw.harvest(x, SR, f0_floor=S_['f0'][0], f0_ceil=S_['f0'][1], frame_period=FP); spk = np.median(f0[f0 > 0])
-        hz = int(np.clip(round((target - spk) * .8 / 5) * 5, -40, 120))       # go 80% of the way, within what still sounds natural
+        allf = []                                       # how this voice says ITS OWN lines, at its normal pitch
+        for b, who, t, sp, k in song.SUNG:
+            if singer in who.split('+'):
+                x, _ = tts_wav(t, S_['voice'], S_['rate']); f0, _ = pw.harvest(x, SR, f0_floor=S_['f0'][0], f0_ceil=S_['f0'][1], frame_period=FP); allf.append(f0[f0 > 0])
+        spk = np.median(np.concatenate(allf))
+        hz = int(np.clip(round((target - spk) * .8 / 5) * 5, -40, 130))       # go 80% of the way, within what still sounds natural
         PITCH[singer] = f'{hz:+d}Hz'; print(f'{singer}: speaks {spk:.0f} Hz, sings ~{target:.0f} Hz -> tts pitch {PITCH[singer]}', flush=True)
     return PITCH[singer]
 
 def sing_line(text, notes_spec, bar, singer, track, words_out, transpose=0, detune=0.0, time_jit=0.0):
     S_ = song.SINGERS[singer]
     pv = tts_pitch(singer)
-    if S_.get('pitch') == 'auto':                     # per line: re-aim the TTS pitch at this line's own notes
-        x0, _ = tts_wav(text, S_['voice'], S_['rate'], pv); f00, _ = pw.harvest(x0, SR, f0_floor=S_['f0'][0], f0_ceil=S_['f0'][1], frame_period=FP)
-        tgt = 440 * 2 ** ((np.mean([m + transpose + S_['tr'] + getattr(song, 'KEY', 0) + TRANSPOSE for w in song.parse_notes(notes_spec) for _, m, _, _ in w['syl']]) - 69) / 12)
-        hz = int(pv[:-2]) + int(np.clip(round((tgt - np.median(f00[f00 > 0])) * .8 / 5) * 5, -60, 110))
-        pv = f'{int(np.clip(hz, -50, 200)):+d}Hz'
     x, tw = tts_wav(text, S_['voice'], S_['rate'], pv)
     f0, sp, ap = analyse(x, S_['f0']); lsp = np.log(sp + 1e-16); rms = 20 * np.log10(frame_rms(x)[:len(f0)] + 1e-9)
     lyr = song.parse_notes(notes_spec)
