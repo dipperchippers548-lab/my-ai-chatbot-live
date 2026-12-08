@@ -5,3 +5,4 @@ build/test/
 build/time.log
 build/video.mp4
 node_modules
+build/sfx_dl/

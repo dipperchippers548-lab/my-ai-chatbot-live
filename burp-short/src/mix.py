@@ -1,4 +1,4 @@
-"""Sound for "You Sneeze So Hard..." -> build/mix.wav.
+"""Sound for "Why You Can't Burp on a First Date" -> build/mix.wav.
 Times are final (edited) seconds; F(t) maps a voiceover-clock time, exactly like main.js."""
 import numpy as np, wave, json
 from scipy.signal import butter, lfilter
@@ -103,12 +103,12 @@ def R(name, start=0.0, dur=None, fin=.005, fout=.08):
     x = x / (loud + 1e-9) * .25; x = x / max(1, np.abs(x).max())        # same loudness for every sample
     fi, fo = int(fin * SR), int(fout * SR); x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo); return x
 # Semi-style: only a handful of hits, on the big moments
-put(sfx, R('shot', 0, 1.6, fout=.6), F(3.05), .7)                                             # arm shoots off through three walls
-put(sfx, R('shot', 2.45, 2.0, fout=.7), F(21.82), .95)                                        # BING -> like a shotgun
-put(sfx, R('glass', 0, 1.4, fout=.4), F(26.6), .55)                                           # all four cops out the window
-put(sfx, R('shot', 4.85, 1.6, fout=.6), F(38.95), .85); put(sfx, R('crowd', .6, 2.6, fin=.2, fout=.9), F(40.3), .45)   # T-shirt cannon, crowd
-put(sfx, dun(), F(45.03) - .08, .4)                                                            # Wait. Fuck.
-put(sfx, R('boom', 0, 3.0, fout=1.0), F(69.67), 1.0); put(sfx, R('shot', 7.35, 1.6, fout=.6), F(69.67), .8)   # BOOM -> missile
+put(sfx, R('burps', 2.3, .55, fout=.15), F(2.42), .75)                                        # first burp, under "so fucking loud"
+put(sfx, R('crash', .1, 1.7, fout=.7), F(6.55), .55)                                          # waiter drops a tray
+put(sfx, R('burplong', .1, 1.5, fout=.4), F(17.2), 1.0); put(sfx, R('glass', 0, 1.6, fout=.5), F(17.75), .7)   # BURP -> windows shatter
+put(sfx, R('crash', 3.6, 1.6, fout=.6), F(20.85), .6)                                         # chandelier falls on table six
+put(sfx, dun(), F(33.18) - .08, .4)                                                            # Wait. Fuck.
+put(sfx, R('boom', 0, 3.0, fout=1.2), F(52.37), 1.0); put(sfx, R('burplong', .1, 1.4, fout=.4), F(52.37), .85)   # BOOM -> restaurant gone
 
 import os
 VOICE = 'build/voice_loud.wav' if os.path.exists('build/voice_loud.wav') else 'build/voice_cut.wav'  # louder, lightly compressed voice

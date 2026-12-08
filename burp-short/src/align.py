@@ -1,44 +1,29 @@
 """Forced-align the known script to the voiceover with PocketSphinx -> build/words.json"""
 import json, re, wave
 from pocketsphinx import Decoder
-SCRIPT = ("You raise your hand to ask the specialist a question, and your arm shoots off so fucking hard it goes through three walls. "
- 'The whole clinic hits the floor. '
- 'Someone calls 911. '
- 'Four cops come through the door with riot shields. '
- '"Put your hands behind your fucking back, dummy." '
- "So you, being a funkin' genius, put your other hand behind your back. "
- 'BING! '
- 'It goes off like a fucking shotgun. '
- 'All four cops go out the window. '
+SCRIPT = ("You're on a first date with your crush, and you burp so fucking loud the whole restaurant goes quiet. "
+ 'A waiter drops a tray. A baby starts crying. Your crush just stares at you. '
+ "So you, being a funkin' genius, chug a whole soda so you can do it again and make it look like a talent. "
+ 'BURP! '
+ 'Every window in the place shatters. The chandelier falls on table six. '
+ '"Sir. You need to leave." '
  'Fuck. '
  'I know. '
- 'Your arms grow back by Tuesday. '
- 'So you get a job as the fucking T-shirt cannon at the stadium. '
- '"Ready. Aim. Fire." '
- 'You flex. '
- 'BING! '
- 'The shirt lands in fucking Canada. '
+ "So you make a plan. You'll hold in every single burp until the second date, so it's perfect. "
  'Genius. '
- 'Wait. Fuck. '
- "The next game isn't for six months. "
+ 'Wait. '
+ 'Fuck. '
+ 'The second date is in a week. '
  'Perfect. '
- 'The longer you hold it, the harder it shoots. '
- "So you don't move your arms for six fucking months. "
- 'You eat cereal with your face. '
- 'Your arms swell up like fucking watermelons. '
- 'They roll you into the stadium on a fucking dolly. '
- 'Six months later. '
- '"Ready. Aim. Fire." '
- 'You flex. '
+ "Monday, you hold one in. Tuesday, three sodas. Wednesday, your shirt stops fitting. Thursday, your mom asks why you're floating. "
+ 'Friday. Same restaurant. Your crush smiles and says, '
+ '"Just promise me you won\'t burp." '
+ 'You open your mouth to say "I promise." '
  'BOOM! '
- 'Both arms go off like a fucking missile. '
- 'They knock a satellite out of orbit. '
- 'The whole country loses Wi-Fi. '
- 'Four cops come through the door. '
- '"Put your hands behind your fucking back." '
- "You don't have any. "
+ 'The whole restaurant goes quiet. '
+ "Mostly because there's no restaurant anymore. "
  'Fucking genius. ')
-SPOKEN = {"funkin'": "funkin", "911.": "nine one one", "T-shirt": "t shirt", "Wi-Fi.": "wifi", "isn't": "isn't", "don't": "don't", "\"Ready.": "ready", "Fire.\"": "fire", "dummy.\"": "dummy", "back.\"": "back", "BING!": "bing", "BOOM!": "boom", "\"Put": "put"}
+SPOKEN = {"funkin'": "funkin", "BURP!": "burp", "BOOM!": "boom", "\"Sir.": "sir", "leave.\"": "leave", "\"Just": "just", "burp.\"": "burp", "\"I": "i", "promise.\"": "promise"}
 shown = SCRIPT.split(); spoken = []; owner = []
 for i, w in enumerate(shown):
     for p in (SPOKEN.get(w) or re.sub(r"[^a-z' -]", "", w.lower()).replace("-", " ")).split(): spoken.append(p); owner.append(i)
