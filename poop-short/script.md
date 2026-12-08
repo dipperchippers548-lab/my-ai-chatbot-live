@@ -1,6 +1,6 @@
 # Bathroom at the party: script (paste into TTS)
 
-[deadpan] You're at a party at your crush's house, and you take a shit so fucking big the toilet groans.
+[deadpan] You're at a house party, and you take a shit so fucking big the toilet groans.
 [deadpan, fast] It smells like a dead raccoon ate another dead raccoon. And there's a line outside the door.
 [firm] "Bro, hurry up!"
 [deadpan] If you open that door, everyone will know.
