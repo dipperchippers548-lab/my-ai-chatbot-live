@@ -49,8 +49,8 @@ def star(d, x, y, s, rot, col, a):
 
 BURSTS = [Burst(t_of(1) - .02, 'girl', n=9, speed=.16, life=1.1, size=.03, seed=1, offset=(-.24, -.18)),
           Burst(t_of(1) + .06, 'girl', n=9, speed=.16, life=1.1, size=.03, seed=5, offset=(.24, -.2)),
-          Burst(t_of(2) + .02, 'mom', n=14, speed=.2, life=.8, seed=2, ring=True, at_frame=int((t_of(2) + .45) * FPS)),
-          Burst(t_of(2, 2) + .02, 'dad', n=14, speed=.2, life=.8, seed=3, ring=True, at_frame=int((t_of(2, 2) + .45) * FPS)),
+          Burst(t_of(2) + .02, 'mom', n=14, speed=.2, life=.8, seed=2, ring=True, offset=(0, -.1)),
+          Burst(t_of(2, 2) + .02, 'dad', n=14, speed=.2, life=.8, seed=3, ring=True, offset=(0, -.1)),
           Burst(t_of(4) + .02, 'mascot', n=22, speed=.42, life=1.0, size=.04, seed=4, ring=True, offset=(0, .05))]
 for k in range(9):
     tk = t_of(4) + .15 * BEAT + .12 * BEAT * k
