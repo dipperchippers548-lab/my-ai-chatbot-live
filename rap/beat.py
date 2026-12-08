@@ -8,9 +8,9 @@ import numpy as np, soundfile as sf, mido
 from pedalboard import Pedalboard, Reverb, Chorus, Delay, LowpassFilter, HighpassFilter, Compressor, Limiter, Distortion, Gain
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 SF2 = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
-SR = 48000; BPM = 76; BEAT = 60 / BPM; BAR = 4 * BEAT
-INTRO = 2; NB = 10; PRE = 0.0; TAIL = 3.0; DUR = PRE + NB * BAR + TAIL; N = int(DUR * SR)
-def t_of(bar, beat=0.0): return PRE + ((bar - 1) * 4 + beat) * BEAT
+import life_song as song
+SR = 48000; BPM = song.BPM; BEAT = song.BEAT; BAR = song.BAR
+INTRO = 2; NB = song.NBARS; DUR = song.DUR; N = int(DUR * SR); t_of = song.t_of
 rs = np.random.RandomState(5)
 BUILD = os.path.join(HERE, 'build'); os.makedirs(BUILD, exist_ok=True)
 
@@ -121,25 +121,94 @@ def low_end():
             put(b8, eight08(m, d + .02, (nxt if last and bar % 2 == 0 else None)), t_of(bar, b), .9)
     return k, b8
 
+
+# ---------------- sampler (tonejs-instruments, CC-BY 3.0) ----------------
+PC = {'C': 0, 'Cs': 1, 'D': 2, 'Ds': 3, 'E': 4, 'F': 5, 'Fs': 6, 'G': 7, 'Gs': 8, 'A': 9, 'As': 10, 'B': 11}
+_SETS = {}
+def sample_set(inst):
+    if inst not in _SETS:
+        d = os.path.join(BUILD, 'samples', inst); out = {}
+        for fn in os.listdir(d):
+            n = fn[:-4]; name, octv = n[:-1], int(n[-1]); x, _ = sf.read(os.path.join(d, fn)); out[12 * (octv + 1) + PC[name]] = x
+        _SETS[inst] = out
+    return _SETS[inst]
+def play(inst, m, d, vel=1.0, rel=.25):
+    S = sample_set(inst); src = min(S, key=lambda k: abs(k - m)); x = S[src]; r = 2 ** ((m - src) / 12)
+    n = int((d + rel) * SR); idx = np.arange(n) * r; idx = idx[idx < len(x) - 1]
+    y = np.interp(idx, np.arange(len(x)), x)
+    fade = np.ones(len(y)); k0 = int(d * SR)
+    if k0 < len(y): fade[k0:] = np.linspace(1, 0, len(y) - k0) ** 2
+    return y * fade * vel
+def sampled(inst, notes):
+    out = np.zeros(N)
+    for s0, d, m, v in notes: put(out, play(inst, m, d, v / 127), s0)
+    return np.stack([out, out], 1)
+def nylon_part():
+    """finger-picked 8th-note arpeggios (Rod Wave style guitar bed)"""
+    notes = []; PAT = [0, 2, 1, 3, 2, 1, 3, 2]
+    for bar in range(1, NB + 1):
+        vo = VOICINGS[(bar - 1) % 4]; up = [vo[0] + 12] + vo[2:]
+        for k, j in enumerate(PAT):
+            notes.append((hum(t_of(bar, k * .5), .005), BEAT * .9, up[j % len(up)], vel(78 if k % 2 == 0 else 62)))
+    return notes
+
+# ---------------- soul "sample": sung ooh chords, aged like an old record ----------------
+OOH = [(64, 67, 72), (64, 69, 72), (65, 69, 74), (64, 68, 71)]
+def soul_chop():
+    import importlib
+    sys.modules['song'] = song; sys.path.insert(1, os.path.join(HERE, '..', 'bubbles-short', 'src'))
+    cwd = os.getcwd(); os.chdir(HERE)
+    try:
+        import vocals; importlib.reload(vocals)
+        x0, _ = vocals.tts_wav("Ooh.", 'en-US-AriaNeural', '-10%'); D = vocals.analyse(x0)[1].shape[1]
+        tot = np.zeros(int(song.DUR * SR))
+        for vi in range(3):
+            tr = vocals.Track(D)
+            for bar in range(1, NB + 1):
+                m = OOH[(bar - 1) % 4][vi]
+                vocals.sing_line("Ooh.", f"Ooh:{m}/3.5", bar, 'en-US-AriaNeural', tr, [], 'chop', rate='-10%', detune=(vi - 1) * .04, time_jit=.01 * vi)
+            y = tr.render(); y = y / (np.abs(y).max() + 1e-9); tot[:len(y)] += y * (1.0 if vi == 2 else .7)
+    finally:
+        os.chdir(cwd)
+    out = np.zeros(N); out[:min(N, len(tot))] = tot[:N]
+    # chop: stutter the first half-beat of every 2nd bar into its last beat
+    for bar in range(2, NB + 1, 2):
+        a = int(t_of(bar) * SR); L = int(BEAT * .5 * SR); sl = out[a:a + L].copy() * np.linspace(1, .6, L)
+        for k, b in enumerate((3.0, 3.5)):
+            i = int(t_of(bar, b) * SR); out[i:i + L] = sl * (.9 - .2 * k)
+    return np.stack([out, out], 1)
+def vinyl(n, amt=1.0):
+    r = np.random.RandomState(9); x = np.zeros(n)
+    pops = r.rand(n) < 12 / SR; x[pops] = r.randn(pops.sum()) * .6
+    hiss = r.randn(n) * .02
+    from scipy.signal import lfilter
+    x = lfilter([1, -1], [1, -.995], x) + lfilter([.05], [1, -.95], hiss)
+    return np.stack([x, np.roll(x, 37)], 1) * amt
+def wow(x, depth=.0012, rate=.55):
+    """tape wow: slow pitch wobble via a modulated read position"""
+    n = len(x); t = np.arange(n) / SR; pos = np.arange(n) - depth * SR * np.sin(2 * np.pi * rate * t)
+    return np.stack([np.interp(pos, np.arange(n), x[:, c]) for c in range(x.shape[1])], 1)
+
 # ---------------- render ----------------
 def render():
     P = lambda n: os.path.join(BUILD, n)
-    write_midi(P('gtr.mid'), guitar_part(), program=27); write_midi(P('pno.mid'), piano_part(), program=0)
-    write_midi(P('choir.mid'), choir_part(), program=52); write_midi(P('drm.mid'), drum_part(), program=25, channel=9)
-    S = {'gtr': fluid(P('gtr.mid'), P('gtr.wav'), .7), 'pno': fluid(P('pno.mid'), P('pno.wav'), .6),
-         'choir': fluid(P('choir.mid'), P('choir.wav'), .45), 'drm': fluid(P('drm.mid'), P('drm.wav'), .7)}
+    write_midi(P('drm.mid'), drum_part(), program=25, channel=9)
+    S = {'gtr': sampled('guitar-electric', guitar_part()), 'nyl': sampled('guitar-nylon', nylon_part()),
+         'pno': sampled('piano', piano_part()), 'chop': soul_chop(), 'drm': fluid(P('drm.mid'), P('drm.wav'), .7)}
     k, b8 = low_end(); S['kick'] = np.stack([k, k], 1); S['808'] = np.stack([b8, b8], 1)
     fx = lambda board, x: board(x.T.astype(np.float32), SR).T[:N]
-    S['gtr'] = fx(Pedalboard([HighpassFilter(180), Chorus(rate_hz=.8, depth=.25, mix=.35), Delay(delay_seconds=BEAT * .75, feedback=.28, mix=.22),
-                              Reverb(room_size=.85, damping=.5, wet_level=.32, dry_level=.8, width=1.0)]), S['gtr'])
-    S['pno'] = fx(Pedalboard([HighpassFilter(120), LowpassFilter(3200), Reverb(room_size=.9, wet_level=.38, dry_level=.75)]), S['pno'])
-    S['choir'] = fx(Pedalboard([HighpassFilter(250), LowpassFilter(5000), Reverb(room_size=.95, wet_level=.5, dry_level=.5)]), S['choir'])
+    S['gtr'] = fx(Pedalboard([HighpassFilter(200), Chorus(rate_hz=.9, depth=.3, mix=.4), Delay(delay_seconds=BEAT * .75, feedback=.3, mix=.25),
+                              Reverb(room_size=.9, damping=.45, wet_level=.38, dry_level=.75, width=1.0)]), S['gtr'])
+    S['nyl'] = wow(fx(Pedalboard([HighpassFilter(150), LowpassFilter(5500), Reverb(room_size=.7, wet_level=.25, dry_level=.85, width=.8)]), S['nyl']))
+    S['pno'] = wow(fx(Pedalboard([HighpassFilter(120), LowpassFilter(2600), Reverb(room_size=.9, wet_level=.4, dry_level=.7)]), S['pno']))
+    S['chop'] = wow(fx(Pedalboard([HighpassFilter(320), LowpassFilter(4200), Distortion(drive_db=8), Gain(-8), Reverb(room_size=.85, wet_level=.35, dry_level=.8)]), S['chop']), .002, .4)
     S['drm'] = fx(Pedalboard([Compressor(threshold_db=-14, ratio=3, attack_ms=3, release_ms=80), Reverb(room_size=.3, wet_level=.08, dry_level=1.0)]), S['drm'])
     S['808'] = fx(Pedalboard([Distortion(drive_db=6), LowpassFilter(1800), Gain(-4)]), S['808'])
-    # intro: muffled (like it's coming through a wall), opens up on the drop
+    S['vinyl'] = vinyl(N)
+    # intro: everything through a muffled 'old record' filter, opens up on the drop
     cut = int(t_of(INTRO + 1) * SR)
-    for key in ('gtr', 'pno'):
-        muff = fx(Pedalboard([LowpassFilter(900)]), S[key]); S[key][:cut] = muff[:cut] * 1.3
+    for key in ('gtr', 'nyl', 'pno', 'chop'):
+        muff = fx(Pedalboard([LowpassFilter(1100), HighpassFilter(250)]), S[key]); S[key][:cut] = muff[:cut] * .8
     return S
 
 def mixdown(S, vocals=None):
@@ -148,7 +217,7 @@ def mixdown(S, vocals=None):
     def lvl(x, db):                         # scale a stem so its level while playing sits at `db` dBFS
         a = np.abs(x).max(1); act = a > 1e-3 * (a.max() + 1e-9); r = np.sqrt((x[act] ** 2).mean()) if act.any() else 1
         return x * (10 ** (db / 20) / (r + 1e-9))
-    mix = (lvl(S['gtr'], -19) + lvl(S['pno'], -24) + lvl(S['choir'], -29) + lvl(S['drm'], -21) + lvl(S['kick'], -21) + lvl(S['808'], -18) * duck[:, None])
+    mix = (lvl(S['gtr'], -20) + lvl(S['nyl'], -22) + lvl(S['pno'], -27) + lvl(S['chop'], -21) + lvl(S['drm'], -21) + lvl(S['kick'], -21) + lvl(S['808'], -18) * duck[:, None] + lvl(S['vinyl'], -40))
     if vocals is not None: mix = mix + vocals
     board = Pedalboard([Compressor(threshold_db=-12, ratio=2.5, attack_ms=10, release_ms=120), Gain(4), Limiter(threshold_db=-1.0)])
     mix = board(mix.T.astype(np.float32), SR).T
