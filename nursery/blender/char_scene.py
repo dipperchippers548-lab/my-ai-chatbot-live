@@ -11,8 +11,7 @@ from mathutils import Vector, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from sdf import Grid, chain, F
 
-CHARS, OUT, VIEWS = json.loads(sys.argv[1]), sys.argv[2], json.loads(sys.argv[3])
-SAMPLES = int(os.environ.get('SAMPLES', 96)); os.makedirs(OUT, exist_ok=True)
+SAMPLES = int(os.environ.get('SAMPLES', 96))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -320,37 +319,41 @@ class Char:
         for sock, ball, lid in self.eyes:
             ball.rotation_euler = (math.radians(-ly), 0, math.radians(lx)); lid.rotation_euler = (-.8 + 2.25 * bl, 0, 0)
 
-CAST = [Char(c) for c in CHARS]
+def stage(cast, light_scale=None, floor_size=6):
+    """world, shadow-catcher floor, 4-light rig scaled to the tallest character, camera, Cycles settings -> camera object"""
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = srgb('#cfe4ff'); bg.inputs['Strength'].default_value = .3
+    floor = bpy.data.objects.new('floor', bpy.data.meshes.new('floor')); sc.collection.objects.link(floor)
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=floor_size); bm.to_mesh(floor.data); bm.free(); floor.is_shadow_catcher = True
+    LS = float(os.environ.get('LIGHT_SCALE', light_scale or max(c.S['height'] for c in cast)))
+    def light(name, kind, loc, power, size, color='#ffffff', target=(0, 0, .6)):
+        L = bpy.data.lights.new(name, kind); L.energy = power * LS * LS; L.color = srgb(color)[:3]
+        if kind == 'AREA': L.shape = 'DISK'; L.size = size * LS
+        ob = bpy.data.objects.new(name, L); sc.collection.objects.link(ob); ob.location = [x * LS for x in loc]
+        ob.rotation_euler = (Vector(target) * LS - Vector(ob.location)).to_track_quat('-Z', 'Y').to_euler(); return ob
+    light('key', 'AREA', (-1.7, -2.3, 2.3), 520, 2.2, '#fff3e4')
+    light('fill', 'AREA', (2.2, -2.0, 1.1), 230, 2.5, '#e3eeff')
+    light('rim', 'AREA', (1.3, 2.4, 2.2), 380, 1.5, '#fff2df')
+    light('top', 'AREA', (0, -.4, 3.0), 120, 2.5, '#ffffff', (0, 0, .5))
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+    r = sc.render; r.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .02
+    sc.cycles.use_denoising = True; r.film_transparent = True; sc.cycles.max_bounces = 6; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 2
+    r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
+    sc.view_settings.view_transform = os.environ.get('VIEW', 'Standard')
+    sc.view_settings.exposure = float(os.environ.get('EXPOSURE', -2.25))
+    return cam
 
-# ---------- stage ----------
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = srgb('#cfe4ff'); bg.inputs['Strength'].default_value = .3
-floor = bpy.data.objects.new('floor', bpy.data.meshes.new('floor')); sc.collection.objects.link(floor)
-bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=6); bm.to_mesh(floor.data); bm.free(); floor.is_shadow_catcher = True
-LS = float(os.environ.get('LIGHT_SCALE', max(c.S['height'] for c in CAST)))   # scale the light rig to the tallest character
-def light(name, kind, loc, power, size, color='#ffffff', target=(0, 0, .6)):
-    L = bpy.data.lights.new(name, kind); L.energy = power * LS * LS; L.color = srgb(color)[:3]
-    if kind == 'AREA': L.shape = 'DISK'; L.size = size * LS
-    ob = bpy.data.objects.new(name, L); sc.collection.objects.link(ob); ob.location = [x * LS for x in loc]
-    ob.rotation_euler = (Vector(target) * LS - Vector(ob.location)).to_track_quat('-Z', 'Y').to_euler(); return ob
-light('key', 'AREA', (-1.7, -2.3, 2.3), 520, 2.2, '#fff3e4')
-light('fill', 'AREA', (2.2, -2.0, 1.1), 230, 2.5, '#e3eeff')
-light('rim', 'AREA', (1.3, 2.4, 2.2), 380, 1.5, '#fff2df')
-light('top', 'AREA', (0, -.4, 3.0), 120, 2.5, '#ffffff', (0, 0, .5))
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-
-r = sc.render; r.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .02
-sc.cycles.use_denoising = True; r.film_transparent = True; sc.cycles.max_bounces = 6; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 2
-r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
-sc.view_settings.view_transform = os.environ.get('VIEW', 'Standard')
-sc.view_settings.exposure = float(os.environ.get('EXPOSURE', -2.25))
+def aim_cam(cam, loc, target, lens=None, ortho=None):
+    cam.location = loc; cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cd = cam.data
+    if ortho: cd.type = 'ORTHO'; cd.ortho_scale = ortho
+    else: cd.type = 'PERSP'; cd.lens = lens or 85
 
 CKEYS = ('pose', 'vis', 'look', 'blink', 'rot', 'hide')
-for v in VIEWS:
-    for c in CAST: c.apply({**{k: v[k] for k in CKEYS if k in v}, **v.get('chars', {}).get(c.id, {})})
-    cam.location = v['cam']; cam.rotation_euler = (Vector(v['target']) - Vector(v['cam'])).to_track_quat('-Z', 'Y').to_euler()
-    cd = cam.data
-    if v.get('ortho'): cd.type = 'ORTHO'; cd.ortho_scale = v['ortho']
-    else: cd.type = 'PERSP'; cd.lens = v.get('lens', 85)
-    r.resolution_x, r.resolution_y = v['w'], v['h']; r.resolution_percentage = 100
-    r.filepath = os.path.join(OUT, v['name'] + '.png'); bpy.ops.render.render(write_still=True); print('RENDERED', v['name'], flush=True)
-if os.environ.get('SAVE_BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE_BLEND'])
+if __name__ == '__main__':
+    CHARS, OUT, VIEWS = json.loads(sys.argv[1]), sys.argv[2], json.loads(sys.argv[3]); os.makedirs(OUT, exist_ok=True)
+    CAST = [Char(c) for c in CHARS]; cam = stage(CAST); r = sc.render
+    for v in VIEWS:
+        for c in CAST: c.apply({**{k: v[k] for k in CKEYS if k in v}, **v.get('chars', {}).get(c.id, {})})
+        aim_cam(cam, v['cam'], v['target'], v.get('lens', 85), v.get('ortho'))
+        r.resolution_x, r.resolution_y = v['w'], v['h']; r.resolution_percentage = 100
+        r.filepath = os.path.join(OUT, v['name'] + '.png'); bpy.ops.render.render(write_still=True); print('RENDERED', v['name'], flush=True)
+    if os.environ.get('SAVE_BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE_BLEND'])
