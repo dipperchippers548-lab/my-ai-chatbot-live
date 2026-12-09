@@ -1,0 +1,8 @@
+build/render.log
+build/sfx_real/
+build/sheet*.jpg
+build/test/
+build/time.log
+build/video.mp4
+node_modules
+build/sfx_dl/

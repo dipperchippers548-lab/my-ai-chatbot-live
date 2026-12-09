@@ -2,10 +2,10 @@
 
 [deadpan] You're at a house party, and you take a shit so fucking big the toilet groans.
 [deadpan, fast] It smells like a dead raccoon ate another dead raccoon. And there's a line outside the door.
-[firm] "Bro, hurry up!"
+[loud] "Bro, hurry up!"
 [deadpan] If you open that door, everyone will know.
 [deadpan] So you, being a funkin' genius, spray the whole can of air freshener.
-[loud] PSSSSHHH!
+[loud] PUSSSS!
 [deadpan, fast] Now it smells like lavender and shit. The cloud turns green. It leaks under the door, and the whole line passes out.
 [deadpan] Fuck.
 [deadpan] I know.
