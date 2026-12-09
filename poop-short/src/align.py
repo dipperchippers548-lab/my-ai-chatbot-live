@@ -1,35 +1,35 @@
 """Forced-align the known script to the voiceover with PocketSphinx -> build/words.json"""
 import json, re, wave
 from pocketsphinx import Decoder
-SCRIPT = ("You're on a first date with your crush, and you burp so fucking loud the whole restaurant goes quiet. "
- 'A waiter drops a tray. A baby starts crying. Your crush just stares at you. '
- "So you, being a funkin' genius, chug a whole soda so you can do it again and make it look like a talent. "
- 'BURP! '
- 'Every window in the place shatters. The chandelier falls on table six. '
- '"Sir. You need to leave." '
+SCRIPT = ("You're at a house party, and you take a shit so fucking big the toilet groans. "
+ 'It smells like a dead raccoon ate another dead raccoon. And there\'s a line outside the door. '
+ '"Bro, hurry up!" '
+ 'If you open that door, everyone will know. '
+ "So you, being a funkin' genius, spray the whole can of air freshener. "
+ 'PUSSSS! '
+ 'Now it smells like lavender and shit. The cloud turns green. It leaks under the door, and the whole line passes out. '
  'Fuck. '
  'I know. '
- "So you make a plan. You'll hold in every single burp until the second date, so it's perfect. "
+ "So you make a plan. You'll just wait in here until everyone goes home. "
  'Genius. '
  'Wait. '
  'Fuck. '
- 'The second date is in a week. '
+ "The party doesn't end until midnight. "
  'Perfect. '
- "Monday, you hold one in. Tuesday, three sodas. Wednesday, your shirt stops fitting. Thursday, your mom asks why you're floating. "
- 'Friday. Same restaurant. Your crush smiles and says, '
- '"Just promise me you won\'t burp." '
- 'You open your mouth to say "I promise." '
- 'BOOM! '
- 'The whole restaurant goes quiet. '
- "Mostly because there's no restaurant anymore. "
+ 'More time for the smell to fade. '
+ "Nine o'clock, you count the tiles. Ten o'clock, you name the shampoo bottles. Eleven, you make friends with a spider. "
+ 'Midnight. Silence. You open the door. '
+ 'WHOOSH! '
+ 'Five hours of smell hits the hallway at once. The windows fog up. A news helicopter shows up. '
+ 'Now the whole city knows. '
  'Fucking genius. ')
-SPOKEN = {"funkin'": "funkin", "BURP!": "burp", "BOOM!": "boom", "\"Sir.": "sir", "leave.\"": "leave", "\"Just": "just", "burp.\"": "burp", "\"I": "i", "promise.\"": "promise"}
+SPOKEN = {"funkin'": "funkin", "PUSSSS!": "puss", "WHOOSH!": "whoosh", "\"Bro,": "bro", "up!\"": "up", "o'clock,": "o'clock"}
 shown = SCRIPT.split(); spoken = []; owner = []
 for i, w in enumerate(shown):
     for p in (SPOKEN.get(w) or re.sub(r"[^a-z' -]", "", w.lower()).replace("-", " ")).split(): spoken.append(p); owner.append(i)
 w = wave.open("build/voice16k.wav"); pcm = w.readframes(w.getnframes()); w.close()
 d = Decoder(samprate=16000)
-for wd, ph in (("funkin", "F AH NG K IH N"), ("choo", "CH UW"), ("ah", "AA"), ("bing", "B IH NG"), ("wifi", "W AY F AY")):
+for wd, ph in (("funkin", "F AH NG K IH N"), ("choo", "CH UW"), ("ah", "AA"), ("bing", "B IH NG"), ("wifi", "W AY F AY"), ("puss", "P UH S"), ("whoosh", "W UW SH"), ("bro", "B R OW")):
     if d.lookup_word(wd) is None: d.add_word(wd, ph, True)
 print("missing from dictionary:", [p for p in set(spoken) if d.lookup_word(p) is None])
 # free decode in 15 s windows, then fuzzy-match to the script (forced align fails on long TTS files)

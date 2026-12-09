@@ -1,4 +1,4 @@
-"""Sound for "Why You Can't Burp on a First Date" -> build/mix.wav.
+"""Sound for the bathroom party short -> build/mix.wav.
 Times are final (edited) seconds; F(t) maps a voiceover-clock time, exactly like main.js."""
 import numpy as np, wave, json
 from scipy.signal import butter, lfilter
@@ -103,12 +103,12 @@ def R(name, start=0.0, dur=None, fin=.005, fout=.08):
     x = x / (loud + 1e-9) * .25; x = x / max(1, np.abs(x).max())        # same loudness for every sample
     fi, fo = int(fin * SR), int(fout * SR); x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo); return x
 # Semi-style: only a handful of hits, on the big moments
-put(sfx, R('burps', 2.3, .55, fout=.15), F(2.42), .75)                                        # first burp, under "so fucking loud"
-put(sfx, R('crash', .1, 1.7, fout=.7), F(6.55), .55)                                          # waiter drops a tray
-put(sfx, R('burplong', .1, 1.5, fout=.4), F(17.2), 1.0); put(sfx, R('glass', 0, 1.6, fout=.5), F(17.75), .7)   # BURP -> windows shatter
-put(sfx, R('crash', 3.6, 1.6, fout=.6), F(20.85), .6)                                         # chandelier falls on table six
-# (no dun: user removed it)
-put(sfx, R('boom', 0, 3.0, fout=1.2), F(52.37), 1.0); put(sfx, R('burplong', .1, 1.4, fout=.4), F(52.37), .85)   # BOOM -> restaurant gone
+put(sfx, R('toilet', .2, 1.6, fout=.6), F(3.45), .6)                                           # the toilet groans
+put(sfx, R('knock', .9, 1.0, fout=.2), F(9.05), .75)                                           # pounding before "Bro, hurry up!"
+put(sfx, R('spray', 0, 2.0, fout=.5), F(18.15), .8)                                             # PUSSSS - the whole can
+for k, (st, dl) in enumerate([(.25, 0), (1.45, .17), (2.55, .33), (3.45, .5)]): put(sfx, R('falls', st, .45, fout=.2), F(24.15) + dl, .6)   # the line passes out
+put(sfx, R('whoosh', 1.1, 3.0, fout=1.0), F(46.65), 1.0)                                        # WHOOSH - five hours of smell
+put(sfx, R('heli', 18.0, 4.0, fin=.6, fout=1.2), F(51.0), .55)                                  # news helicopter
 
 import os
 VOICE = 'build/voice_loud.wav' if os.path.exists('build/voice_loud.wav') else 'build/voice_cut.wav'  # louder, lightly compressed voice
